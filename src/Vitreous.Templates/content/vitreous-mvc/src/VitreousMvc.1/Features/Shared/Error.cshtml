@@ -1,0 +1,9 @@
+@model ErrorViewModel
+@{
+    ViewData["Title"] = Model.Title;
+}
+
+<p class="eyebrow">Error @Model.StatusCode</p>
+<h1>@Model.Title</h1>
+<p>@Model.Message</p>
+<p><a asp-controller="Todos" asp-action="Index">Back to the todos</a></p>

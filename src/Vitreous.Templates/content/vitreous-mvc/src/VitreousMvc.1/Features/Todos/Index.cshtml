@@ -1,0 +1,26 @@
+@model IReadOnlyList<TodoDto>
+@{
+    ViewData["Title"] = "Todos";
+}
+
+<div class="heading">
+    <h1>Todos</h1>
+    <a class="button" asp-action="Create">New todo</a>
+</div>
+
+@if (Model.Count == 0)
+{
+    <p class="muted">Nothing to do yet.</p>
+}
+else
+{
+    <ul class="list">
+        @foreach (var todo in Model)
+        {
+            <li>
+                <a asp-action="Details" asp-route-id="@todo.Id">@todo.Title</a>
+                <span class="badge @(todo.Done ? "done" : null)">@(todo.Done ? "Done" : "To do")</span>
+            </li>
+        }
+    </ul>
+}

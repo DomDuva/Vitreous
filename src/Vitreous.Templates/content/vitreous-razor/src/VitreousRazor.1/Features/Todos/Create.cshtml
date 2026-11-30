@@ -1,0 +1,20 @@
+@page
+@model CreateModel
+@{
+    ViewData["Title"] = "New todo";
+}
+
+<h1>New todo</h1>
+
+<form method="post" class="form">
+    @* Lists what is wrong with the input. The fields it names are outlined as well. *@
+    <div asp-validation-summary="All" class="errors"></div>
+
+    <label asp-for="Input!.Title">Title</label>
+    <input asp-for="Input!.Title" autofocus />
+
+    <div class="actions">
+        <button type="submit">Create</button>
+        <a asp-page="Index">Cancel</a>
+    </div>
+</form>

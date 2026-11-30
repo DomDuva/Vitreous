@@ -1,0 +1,27 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Todos";
+}
+
+<div class="heading">
+    <h1>Todos</h1>
+    <a class="button" asp-page="Create">New todo</a>
+</div>
+
+@if (Model.Todos.Count == 0)
+{
+    <p class="muted">Nothing to do yet.</p>
+}
+else
+{
+    <ul class="list">
+        @foreach (var todo in Model.Todos)
+        {
+            <li>
+                <a asp-page="Details" asp-route-id="@todo.Id">@todo.Title</a>
+                <span class="badge @(todo.Done ? "done" : null)">@(todo.Done ? "Done" : "To do")</span>
+            </li>
+        }
+    </ul>
+}

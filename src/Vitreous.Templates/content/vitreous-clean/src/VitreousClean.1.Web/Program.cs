@@ -1,0 +1,62 @@
+using Vitreous;
+#if (UseDevUI)
+using Vitreous.DevUI.Extensions;
+#endif
+using VitreousClean._1.Application;
+using VitreousClean._1.Infrastructure;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Razor Pages check the antiforgery token of every form post, so another site can't post a form
+// on a signed-in user's behalf.
+builder.Services.AddRazorPages(static o => o.Conventions.AddPageRoute("/Orders/Index", ""))
+    .AddMvcOptions(static o =>
+        // Vitreous validates the messages. Without this, Razor Pages would also treat every
+        // non-nullable string as required, and report an empty field twice.
+        o.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true);
+
+// Generated at build time by Vitreous.SourceGeneration: registers the handlers of every layer and
+// a dispatcher that calls them without reflection. Handlers are scoped, like a DbContext.
+builder.Services.AddVitreousHandlers();
+
+// Application first: its behaviors (logging, validation) run outside Infrastructure's (caching).
+builder.Services.AddApplication();
+builder.Services.AddInfrastructure(builder.Configuration);
+#if (UseDevUI)
+
+// Live traces of every dispatch at /vitreous. Off outside Development unless you enable it.
+builder.Services.AddVitreousDevUI();
+#endif
+
+var app = builder.Build();
+
+await app.Services.EnsureDatabaseCreatedAsync();
+
+// In Development, an exception shows the developer exception page instead.
+if (!app.Environment.IsDevelopment())
+    app.UseExceptionHandler("/error");
+
+// A 404 or another status code without a page shows the error page (Pages/Errors).
+app.UseStatusCodePagesWithReExecute("/error/{0}");
+#if (Net8)
+app.UseStaticFiles();
+#endif
+#if (UseDevUI)
+
+if (app.Environment.IsDevelopment())
+    app.MapVitreousDevUI();           // /vitreous
+#endif
+
+#if (Net8)
+app.MapRazorPages();
+#else
+// Serves wwwroot with compression and fingerprinted, cacheable URLs.
+app.MapStaticAssets();
+app.MapRazorPages()
+    .WithStaticAssets();
+#endif
+
+await app.RunAsync();
+
+// Lets the tests start the app with WebApplicationFactory<Program>.
+public partial class Program;

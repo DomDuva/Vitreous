@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Added
+
+- `dotnet new vitreous-mvc` creates an ASP.NET Core MVC app, and `dotnet new vitreous-razor` a Razor Pages app, organized in vertical slices: a feature's handlers, controller and views, or pages, share one folder. A form binds straight to a command. On failure, `ModelState.AddErrors()` puts a validation error back on the form, and `ToErrorView()` renders any other error on an error page whose status code comes from `Error.Code`. Forms are protected by antiforgery tokens, and a successful post redirects (Post/Redirect/Get). Options: `--validation`, `--devui`, `--caching none|memory|redis` and `--tests`.
+- `dotnet new vitreous-clean --host mvc` and `--host razor` put an MVC (`<Name>.Mvc`) or Razor Pages (`<Name>.Web`) app on top of the layers, to list, place and ship orders.
+
+---
+
 ## [0.6.0] - 2026-11-24
 
 ### Added

@@ -1,0 +1,8 @@
+@page "/error/{statusCode:int?}"
+@model VitreousRazor._1.Features.Errors.IndexModel
+@{
+    ViewData["Title"] = Model.Error.Title;
+}
+
+@* The same view that a page shows for an Error it gets back from a handler (ToErrorView). *@
+<partial name="Error" model="Model.Error" />

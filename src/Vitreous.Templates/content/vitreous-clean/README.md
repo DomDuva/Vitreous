@@ -2,6 +2,10 @@
 
 <!--#if (HostApi) -->
 An ASP.NET Core minimal API built with [Vitreous](https://domduva.github.io/Vitreous/), in the layers of Clean Architecture.
+<!--#elseif (HostMvc) -->
+An ASP.NET Core MVC app built with [Vitreous](https://domduva.github.io/Vitreous/), in the layers of Clean Architecture.
+<!--#elseif (HostRazor) -->
+An ASP.NET Core Razor Pages app built with [Vitreous](https://domduva.github.io/Vitreous/), in the layers of Clean Architecture.
 <!--#elseif (HostConsole) -->
 A command-line app built with [Vitreous](https://domduva.github.io/Vitreous/), in the layers of Clean Architecture.
 <!--#else -->
@@ -22,6 +26,10 @@ The business rules are in the middle and know nothing about the database or the 
 | `src/VitreousClean.1.Infrastructure` | Implements those abstractions: EF Core with SQLite, and email |
 <!--#if (HostApi) -->
 | `src/VitreousClean.1.Api` | The host: endpoints, and the mapping from `Result` to HTTP |
+<!--#elseif (HostMvc) -->
+| `src/VitreousClean.1.Mvc` | The host: controllers and views. `Common/` puts validation errors on the form (`ModelState`) and shows the other errors on an error page |
+<!--#elseif (HostRazor) -->
+| `src/VitreousClean.1.Web` | The host: Razor Pages. `Common/` puts validation errors on the form (`ModelState`) and shows the other errors on an error page |
 <!--#elseif (HostConsole) -->
 | `src/VitreousClean.1.Cli` | The host: verbs, and the mapping from `Result` to exit codes |
 <!--#else -->
@@ -50,6 +58,15 @@ dotnet run --project src/VitreousClean.1.Api
 Then open `/scalar/v1` for the API reference and `/vitreous` for the developer UI, which shows a live trace of every command, query and domain event.
 <!--#else -->
 Then open `/scalar/v1` for the API reference.
+<!--#endif -->
+<!--#elseif (HostMvc || HostRazor) -->
+```sh
+dotnet run --project src/VitreousClean.1.HOSTPROJECT
+```
+
+Place an order, then ship it. Shipping it a second time shows the conflict the domain returns.
+<!--#if (UseDevUI) -->
+`/vitreous` opens the developer UI, which shows a live trace of every command, query and domain event.
 <!--#endif -->
 <!--#elseif (HostConsole) -->
 ```sh
@@ -112,6 +129,10 @@ dotnet test
 
 <!--#if (HostApi) -->
 3. Map its endpoint in `src/VitreousClean.1.Api`, and call `ToHttpResult()` to turn the `Result` into a response.
+<!--#elseif (HostMvc) -->
+3. Send it from an action in `src/VitreousClean.1.Mvc/Controllers`. On failure, `ModelState.AddErrors()` puts a validation error back on the form, and `ToErrorView()` shows any other error.
+<!--#elseif (HostRazor) -->
+3. Send it from a page in `src/VitreousClean.1.Web/Pages`. On failure, `ModelState.AddErrors()` puts a validation error back on the form, and `ToErrorView()` shows any other error.
 <!--#elseif (HostConsole) -->
 3. Add its verb to `OrderCli` in `src/VitreousClean.1.Cli`, and call `ToExitCode()` to turn the `Result` into an exit code.
 <!--#else -->

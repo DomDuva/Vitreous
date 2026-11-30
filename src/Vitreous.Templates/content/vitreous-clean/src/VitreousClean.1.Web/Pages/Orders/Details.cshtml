@@ -1,0 +1,42 @@
+@page "{id:guid}"
+@model DetailsModel
+@{
+    ViewData["Title"] = $"Order {Model.Order.Id}";
+}
+
+<p><a asp-page="Index">All orders</a></p>
+<div class="heading">
+    <h1>Order for @Model.Order.CustomerEmail</h1>
+    <span class="badge @(Model.Order.Status == "Shipped" ? "done" : null)">@Model.Order.Status</span>
+</div>
+
+<p class="muted">
+    Placed @Model.Order.PlacedAt.ToString("g")
+    @if (Model.Order.ShippedAt is { } shippedAt)
+    {
+        <span>· shipped @shippedAt.ToString("g")</span>
+    }
+</p>
+
+<table>
+    <thead>
+        <tr><th>Product</th><th class="number">Quantity</th><th class="number">Unit price</th></tr>
+    </thead>
+    <tbody>
+        @foreach (var line in Model.Order.Lines)
+        {
+            <tr><td>@line.Product</td><td class="number">@line.Quantity</td><td class="number">@line.UnitPrice.ToString("0.00")</td></tr>
+        }
+    </tbody>
+    <tfoot>
+        <tr><th colspan="2">Total</th><th class="number">@($"{Model.Order.Total:0.00} {Model.Order.Currency}")</th></tr>
+    </tfoot>
+</table>
+
+@if (Model.Order.Status == "Placed")
+{
+    @* The form tag helper adds the antiforgery token that the post needs. *@
+    <form asp-page-handler="Ship" asp-route-id="@Model.Order.Id" method="post">
+        <button type="submit">Ship the order</button>
+    </form>
+}

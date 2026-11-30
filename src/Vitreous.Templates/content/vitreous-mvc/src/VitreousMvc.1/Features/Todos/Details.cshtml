@@ -1,0 +1,18 @@
+@model TodoDto
+@{
+    ViewData["Title"] = Model.Title;
+}
+
+<p><a asp-action="Index">All todos</a></p>
+<div class="heading">
+    <h1>@Model.Title</h1>
+    <span class="badge @(Model.Done ? "done" : null)">@(Model.Done ? "Done" : "To do")</span>
+</div>
+
+@if (!Model.Done)
+{
+    @* The form tag helper adds the antiforgery token that the post needs. *@
+    <form asp-action="Complete" asp-route-id="@Model.Id" method="post">
+        <button type="submit">Mark as done</button>
+    </form>
+}
