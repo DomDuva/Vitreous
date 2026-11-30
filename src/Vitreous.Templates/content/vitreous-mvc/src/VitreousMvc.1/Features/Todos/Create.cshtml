@@ -1,0 +1,19 @@
+@model CreateTodoCommand
+@{
+    ViewData["Title"] = "New todo";
+}
+
+<h1>New todo</h1>
+
+<form asp-action="Create" method="post" class="form">
+    @* Lists what is wrong with the input. The fields it names are outlined as well. *@
+    <div asp-validation-summary="All" class="errors"></div>
+
+    <label asp-for="Title"></label>
+    <input asp-for="Title" autofocus />
+
+    <div class="actions">
+        <button type="submit">Create</button>
+        <a asp-action="Index">Cancel</a>
+    </div>
+</form>

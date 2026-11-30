@@ -1,0 +1,41 @@
+@model OrderDto
+@{
+    ViewData["Title"] = $"Order {Model.Id}";
+}
+
+<p><a asp-action="Index">All orders</a></p>
+<div class="heading">
+    <h1>Order for @Model.CustomerEmail</h1>
+    <span class="badge @(Model.Status == "Shipped" ? "done" : null)">@Model.Status</span>
+</div>
+
+<p class="muted">
+    Placed @Model.PlacedAt.ToString("g")
+    @if (Model.ShippedAt is { } shippedAt)
+    {
+        <span>· shipped @shippedAt.ToString("g")</span>
+    }
+</p>
+
+<table>
+    <thead>
+        <tr><th>Product</th><th class="number">Quantity</th><th class="number">Unit price</th></tr>
+    </thead>
+    <tbody>
+        @foreach (var line in Model.Lines)
+        {
+            <tr><td>@line.Product</td><td class="number">@line.Quantity</td><td class="number">@line.UnitPrice.ToString("0.00")</td></tr>
+        }
+    </tbody>
+    <tfoot>
+        <tr><th colspan="2">Total</th><th class="number">@($"{Model.Total:0.00} {Model.Currency}")</th></tr>
+    </tfoot>
+</table>
+
+@if (Model.Status == "Placed")
+{
+    @* The form tag helper adds the antiforgery token that the post needs. *@
+    <form asp-action="Ship" asp-route-id="@Model.Id" method="post">
+        <button type="submit">Ship the order</button>
+    </form>
+}

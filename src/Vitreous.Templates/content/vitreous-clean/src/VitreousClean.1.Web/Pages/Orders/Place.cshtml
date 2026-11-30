@@ -1,0 +1,37 @@
+@page
+@model PlaceModel
+@{
+    ViewData["Title"] = "Place an order";
+}
+
+<h1>Place an order</h1>
+
+@* The fields are named after the command's properties (Input.Lines[0].Product and so on), so the
+   form binds straight to PlaceOrderCommand, and the validator's failures land on the right field. *@
+<form method="post" class="form">
+    @* Lists what is wrong with the input, whether the validator or the domain found it. *@
+    <div asp-validation-summary="All" class="errors"></div>
+
+    <label asp-for="Input.CustomerEmail">Customer email</label>
+    <input asp-for="Input.CustomerEmail" type="email" autofocus />
+
+    <label asp-for="Input.Currency"></label>
+    <input asp-for="Input.Currency" maxlength="3" />
+
+    <fieldset>
+        <legend>Line</legend>
+        <label asp-for="Input.Lines[0].Product">Product</label>
+        <input asp-for="Input.Lines[0].Product" />
+
+        <label asp-for="Input.Lines[0].Quantity">Quantity</label>
+        <input asp-for="Input.Lines[0].Quantity" type="number" min="1" />
+
+        <label asp-for="Input.Lines[0].UnitPrice">Unit price</label>
+        <input asp-for="Input.Lines[0].UnitPrice" type="number" min="0" step="0.01" />
+    </fieldset>
+
+    <div class="actions">
+        <button type="submit">Place the order</button>
+        <a asp-page="Index">Cancel</a>
+    </div>
+</form>

@@ -23,12 +23,14 @@ dotnet run --project src/Shop
 | Template | Creates |
 |---|---|
 | [`vitreous-api`](#vitreous-api) | An ASP.NET Core minimal API |
+| [`vitreous-mvc`](#vitreous-mvc-and-vitreous-razor) | An ASP.NET Core MVC app: controllers and views |
+| [`vitreous-razor`](#vitreous-mvc-and-vitreous-razor) | An ASP.NET Core Razor Pages app |
 | [`vitreous-console`](#vitreous-console) | A command-line app on the .NET Generic Host |
 | [`vitreous-worker`](#vitreous-worker) | A background service that polls on a timer |
 | [`vitreous-clean`](#vitreous-clean) | A layered solution: Domain, Application, Infrastructure and one of the hosts above |
 | [`vitreous-command`, `-query`, `-notification`, `-behavior`](#item-templates) | A message and its handler, or a pipeline behavior, in an existing project |
 
-The API, the console app and the worker are organized in **vertical slices**: each feature keeps its command or query, validator, handler and entry point (an endpoint, or a verb on the command line) in one file, so you read, change or delete a feature in one place. `vitreous-clean` is organized in **layers**, so the business rules can't depend on the database or the app around them. Start with slices unless you have business rules worth protecting: one project is less to navigate, and Vitreous works the same in both.
+The single-project templates are organized in **vertical slices**: each feature keeps its command or query, validator, handler and entry point together, so you read, change or delete a feature in one place. In the API, the console app and the worker, that is one file with the endpoint or the verb on the command line. In the web apps, it is one folder with the controller and views, or the pages. `vitreous-clean` is organized in **layers**, so the business rules can't depend on the database or the app around them. Start with slices unless you have business rules worth protecting: one project is less to navigate, and Vitreous works the same in both.
 
 Each generated project has a `README.md` that explains its layout, how to run and test it, and where the next feature goes.
 
@@ -57,6 +59,63 @@ Shop/
 ```
 
 The todos are kept in memory, so the project runs with no setup. Handlers return failures as an `Error`, and `ToHttpResult()` turns them into Problem Details responses. A validation failure becomes a 400 with the messages per property, as described in [Validation](/Vitreous/guides/validation/) and [HTTP error mapping](/Vitreous/guides/http-error-mapping/). In Development, the app serves the OpenAPI document at `/openapi/v1.json`, the Scalar API reference at `/scalar/v1` and the [developer UI](/Vitreous/guides/developer-ui/) at `/vitreous`.
+
+## `vitreous-mvc` and `vitreous-razor`
+
+Server-rendered web apps with the same todos as the API: `vitreous-mvc` with controllers and views, `vitreous-razor` with Razor Pages. The handlers are the ones the API has. Only the code that turns a request into a message, and a `Result` into a page, is different.
+
+```sh
+dotnet new vitreous-mvc -n Shop.Web
+cd Shop.Web
+dotnet run --project src/Shop.Web
+```
+
+```text
+src/Shop.Web/
+  Program.cs                  registration, and where views or pages are found
+  Common/
+    ModelStateExtensions.cs   AddErrors(): a validation error → the form's ModelState
+    ErrorViewModel.cs         ToErrorView(): any other error → the error page, Error.Code → status code
+    ErrorController.cs        vitreous-mvc: the page for exceptions and unknown addresses (vitreous-razor: Features/Errors/)
+    LoggingBehavior.cs        an open-generic pipeline behavior
+  Features/Todos/
+    CreateTodo.cs             command + validator + handler
+    GetTodo.cs, ListTodos.cs, CompleteTodo.cs, TodoCompleted.cs, TodoStore.cs
+    TodosController.cs        vitreous-mvc: the actions
+    Index, Details, Create    the views (vitreous-mvc) or the pages and their page models (vitreous-razor)
+  Features/Shared/            the layout and the error view
+  wwwroot/css/site.css        a small stylesheet to replace with your own
+tests/Shop.Web.Tests/         page tests (WebApplicationFactory) and handler tests
+```
+
+The views and pages live in the feature folder, next to the handlers they send to. `vitreous-mvc` adds `Features/{controller}/{view}.cshtml` to the view locations, and `vitreous-razor` makes `Features` the pages' root folder, so `Features/Todos/Create.cshtml` answers `/Todos/Create`.
+
+A form binds straight to the command, and an action or page handler sends it:
+
+```csharp
+[HttpPost]
+public async Task<IActionResult> Create(CreateTodoCommand command, CancellationToken ct)
+{
+    if (!ModelState.IsValid)        // model binding errors, such as a value of the wrong type
+        return View(command);
+
+    var created = await sender.Send(command, ct);
+    if (created.IsFailure)
+        return ModelState.AddErrors(created.Error) ? View(command) : created.Error.ToErrorView(ViewData);
+
+    return RedirectToAction(nameof(Details), new { created.Value.Id });
+}
+```
+
+- **A validation error goes back on the form.** `AddErrors()` copies the messages per property into `ModelState`, so the validation summary lists them and the fields they name are outlined. Razor Pages bind to an `Input` property, so they pass `prefix: nameof(Input)`.
+- **Any other error shows the error page.** `ToErrorView()` picks the status code from `Error.Code`, as the API's `ToHttpResult()` does: a todo that doesn't exist is a 404 page with the handler's message.
+- **Post/Redirect/Get.** A successful post redirects, so a refresh doesn't send the command again.
+- **Antiforgery.** Every form post must carry the token that the form tag helper writes. Razor Pages check it by default, and `vitreous-mvc` adds `AutoValidateAntiforgeryTokenAttribute` as a global filter.
+- **One validator.** `SuppressImplicitRequiredAttributeForNonNullableReferenceTypes` is on, so MVC doesn't report an empty non-nullable string as well as the Vitreous validator.
+- **Errors without a page.** Outside Development, an exception shows the error page (`UseExceptionHandler`), and so does an address that matches nothing (`UseStatusCodePagesWithReExecute`).
+- **Static files.** `MapStaticAssets()` from .NET 9 on, which compresses and fingerprints them, and `UseStaticFiles()` on `net8.0`.
+
+`ListTodos` returns a list rather than a stream: a page renders the whole list at once.
 
 ## `vitreous-console`
 
@@ -124,7 +183,7 @@ A failed `Result` is logged and tried again on the next tick, and an unexpected 
 
 ## `vitreous-clean`
 
-The layers of Clean Architecture around a DDD aggregate, with an API, a console app or a worker on top.
+The layers of Clean Architecture around a DDD aggregate, with an API, an MVC or Razor Pages app, a console app or a worker on top.
 
 ```sh
 dotnet new vitreous-clean -n Shop
@@ -152,7 +211,7 @@ Shop/
       DependencyInjection.cs  AddInfrastructure(): EF Core, email, caching
       Persistence/            AppDbContext, and how Order is mapped
       Email/
-    Shop.Api/                 or Shop.Cli, or Shop.Worker
+    Shop.Api/                 or Shop.Mvc, Shop.Web, Shop.Cli or Shop.Worker
   tests/
     Shop.Domain.Tests/        business rules, as plain classes
     Shop.Application.Tests/   handlers on a SQLite in-memory database
@@ -170,6 +229,8 @@ Shop/
 | `--host` | Project | What it does |
 |---|---|---|
 | `api` (default) | `Shop.Api` | Minimal API endpoints, OpenAPI + Scalar, and the developer UI in Development |
+| `mvc` | `Shop.Mvc` | Controllers and views to list, place and ship orders, with the `ModelState` and error page mapping of [`vitreous-mvc`](#vitreous-mvc-and-vitreous-razor). The usual `Controllers/` and `Views/` folders: the layers, not the features, organize this solution. |
+| `razor` | `Shop.Web` | The same with Razor Pages, in `Pages/` |
 | `console` | `Shop.Cli` | `place`, `list`, `show` and `ship` verbs, with the exit codes of [`vitreous-console`](#vitreous-console). Named `Cli` because code in a `Shop.Console` namespace couldn't call `Console.WriteLine`. |
 | `worker` | `Shop.Worker` | Ships the placed orders on a timer, with a scope per unit of work as in [`vitreous-worker`](#vitreous-worker) |
 
@@ -180,10 +241,10 @@ The orders are in a SQLite file that the app creates on its first run with `Ensu
 | Option | Templates | Values | Default | What it does |
 |---|---|---|---|---|
 | `-f`, `--framework` | all | `net8.0` `net9.0` `net10.0` `net11.0` | `net10.0` | The target framework. Package versions follow it, e.g. `Microsoft.Extensions.Hosting` 9.x on `net9.0`. On `net8.0`, the solution is a `.sln` because the .NET 8 SDK can't read `.slnx`, and in the API templates Swashbuckle generates the OpenAPI document, because `AddOpenApi()` arrived in .NET 9. |
-| `--host` | `vitreous-clean` | `api` `console` `worker` | `api` | The app on top of the layers. |
+| `--host` | `vitreous-clean` | `api` `mvc` `razor` `console` `worker` | `api` | The app on top of the layers. |
 | `--validation` | all | `true` `false` | `true` | Adds `Vitreous.FluentValidation` and a validator. |
 | `--caching` | all but `vitreous-console` | `none` `memory` `redis` | `none` | Caches a query (`GetTodoQuery`, `GetRecipientQuery` or `GetOrderQuery` becomes an `ICacheableQuery`). `memory` uses the in-memory `IDistributedCache`. `redis` uses `Vitreous.Caching.Redis`, reads the `Redis` connection string, and adds a `compose.yaml` that runs Redis locally. See [Caching](/Vitreous/guides/caching/). |
-| `--devui` | `vitreous-api`, `vitreous-clean --host api` | `true` `false` | `true` | Adds `Vitreous.DevUI`, which is on in Development only. |
+| `--devui` | `vitreous-api`, `vitreous-mvc`, `vitreous-razor`, `vitreous-clean` with a web host | `true` `false` | `true` | Adds `Vitreous.DevUI`, which is on in Development only. |
 | `--aot` | `vitreous-api` | `true` `false` | `false` | Publishes with Native AOT: `CreateSlimBuilder`, `PublishAot` and a source-generated `JsonSerializerContext` for every type an endpoint reads or writes. See [Native AOT](/Vitreous/guides/native-aot/). |
 | `--tests` | all | `true` `false` | `true` | Adds the xUnit test project, or projects. |
 | `--vitreous-version` | all | a version | the template pack's own | The version of the Vitreous packages to reference. |
@@ -198,6 +259,8 @@ dotnet new vitreous-api -n Shop -f net8.0
 dotnet new vitreous-api -n Shop --caching redis
 dotnet new vitreous-api -n Shop --aot --caching memory
 dotnet new vitreous-worker -n Shop.Jobs --caching redis
+dotnet new vitreous-razor -n Shop.Web --validation false
+dotnet new vitreous-clean -n Shop --host mvc --caching memory
 dotnet new vitreous-clean -n Shop --host console -f net9.0
 ```
 

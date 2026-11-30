@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] · VitreousClean.1</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <header>
+        <nav>
+            <a class="brand" asp-page="/Orders/Index">VitreousClean.1</a>
+            <a asp-page="/Orders/Index">Orders</a>
+@*#if (UseDevUI)
+            <environment include="Development">
+                <a href="/vitreous" title="A live trace of every command and query">Developer UI</a>
+            </environment>
+#endif*@
+        </nav>
+    </header>
+    <main>
+        @RenderBody()
+    </main>
+</body>
+</html>

@@ -1,0 +1,105 @@
+# VitreousMvc.1
+
+An ASP.NET Core MVC app built with [Vitreous](https://domduva.github.io/Vitreous/). Its code is organized in **vertical slices**: each feature keeps its messages, handlers, controller and views in one folder, so you read, change or delete a feature in one place.
+
+## Layout
+
+```text
+src/VitreousMvc.1/
+  Program.cs                  service registration, the pipeline behaviors, and where views are found
+  Common/                     code every feature shares
+    ModelStateExtensions.cs   puts a validation error back on the form
+    ErrorViewModel.cs         shows any other error on the error page, with its status code
+    ErrorController.cs        the error page for exceptions and unknown addresses
+  Features/Todos/             one feature: messages, handlers, controller and views
+<!--#if (UseValidation) -->
+    CreateTodo.cs             command + validator + handler
+<!--#else -->
+    CreateTodo.cs             command + handler
+<!--#endif -->
+<!--#if (UseCaching) -->
+    GetTodo.cs                cached query
+<!--#else -->
+    GetTodo.cs                query
+<!--#endif -->
+    ListTodos.cs              query
+    CompleteTodo.cs           command without a result, publishes TodoCompleted
+    TodoCompleted.cs          notification and its handler
+    TodoStore.cs              in-memory storage
+    TodosController.cs        turns requests into messages, and Results into views
+    Index, Details, Create    the views
+  Features/Shared/            the layout and the error view
+  wwwroot/                    static files
+<!--#if (tests) -->
+tests/                        page tests (WebApplicationFactory) and handler tests
+<!--#endif -->
+```
+
+## Run it
+
+```sh
+dotnet run --project src/VitreousMvc.1
+```
+
+<!--#if (UseDevUI) -->
+Then add a todo. `/vitreous` opens the developer UI, which shows a live trace of every command and query.
+<!--#endif -->
+<!--#if (caching == "redis") -->
+
+Queries are cached in Redis. Start one locally first with `docker compose up -d`. The connection string is in `appsettings.Development.json`. When Redis is down, queries still run, without the cache.
+<!--#endif -->
+
+## How a Result becomes a page
+
+Handlers know nothing about MVC. They are the same as in an API: only the controller changes.
+
+- Success: the action renders a view, or redirects after a post (Post/Redirect/Get), so a refresh doesn't post the form again.
+- A validation error: `ModelState.AddErrors(error)` puts its messages on the form fields, and the action shows the form again.
+- Any other error: `error.ToErrorView(ViewData)` renders the error page, and `Error.Code` picks the status code (`NOT_FOUND` is a 404).
+
+Every form post must carry an antiforgery token. The form tag helper writes it, and a filter in `Program.cs` checks it.
+<!--#if (tests) -->
+
+## Test it
+
+```sh
+dotnet test
+```
+<!--#endif -->
+
+## Add a feature
+
+1. Add a folder under `Features/`, or a file to an existing one.
+2. Create the message and its handler in that folder, with an item template or by hand:
+
+   ```sh
+   cd src/VitreousMvc.1/Features/Orders
+   dotnet new vitreous-command -n PlaceOrder --result Guid
+   dotnet new vitreous-query -n GetOrder
+   ```
+
+   The handler throws until you write it, and the namespace follows the folder.
+<!--#if (UseValidation) -->
+   Add `--validation` for a validator.
+<!--#endif -->
+
+3. Add a controller to the folder that sends the message, and its views next to it.
+
+The source generator registers new handlers at build time, so there is nothing to add to `Program.cs`.
+
+## Learn more
+
+- [Project templates](https://domduva.github.io/Vitreous/guides/templates/): every option of this template
+- [Your first feature](https://domduva.github.io/Vitreous/getting-started/first-feature/)
+- [Commands, queries and notifications](https://domduva.github.io/Vitreous/concepts/messages/)
+- [Results and errors](https://domduva.github.io/Vitreous/concepts/results-and-errors/)
+- [Pipeline behaviors](https://domduva.github.io/Vitreous/concepts/pipeline-behaviors/)
+<!--#if (UseValidation) -->
+- [Validation](https://domduva.github.io/Vitreous/guides/validation/)
+<!--#endif -->
+<!--#if (UseCaching) -->
+- [Caching](https://domduva.github.io/Vitreous/guides/caching/)
+<!--#endif -->
+<!--#if (UseDevUI) -->
+- [Developer UI](https://domduva.github.io/Vitreous/guides/developer-ui/)
+<!--#endif -->

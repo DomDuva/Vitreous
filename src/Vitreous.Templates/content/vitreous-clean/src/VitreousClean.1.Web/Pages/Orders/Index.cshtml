@@ -1,0 +1,37 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Orders";
+}
+
+<div class="heading">
+    <h1>Orders</h1>
+    <a class="button" asp-page="Place">Place an order</a>
+</div>
+
+<nav class="filters" aria-label="Filter by status">
+    <a asp-page="Index" aria-current="@(Model.Status is null ? "page" : null)">All</a>
+    @foreach (var value in Enum.GetValues<OrderStatus>())
+    {
+        <a asp-page="Index" asp-route-status="@value" aria-current="@(Model.Status == value ? "page" : null)">@value</a>
+    }
+</nav>
+
+@if (Model.Orders.Count == 0)
+{
+    <p class="muted">No orders yet.</p>
+}
+else
+{
+    <ul class="list">
+        @foreach (var order in Model.Orders)
+        {
+            <li>
+                <a asp-page="Details" asp-route-id="@order.Id">@order.CustomerEmail</a>
+                <span class="muted">@order.PlacedAt.ToString("d")</span>
+                <span>@($"{order.Total:0.00} {order.Currency}")</span>
+                <span class="badge @(order.Status == "Shipped" ? "done" : null)">@order.Status</span>
+            </li>
+        }
+    </ul>
+}
