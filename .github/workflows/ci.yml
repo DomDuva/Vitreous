@@ -371,7 +371,8 @@ jobs:
             -d '{"customerEmail":"ada@example.com","currency":"EUR","lines":[{"product":"Keyboard","quantity":2,"unitPrice":49.90}]}'; }
 
           id=$(place | jq -r .id)
-          check "get" 99.8 "$(curl -sf $base/orders/$id | jq .total)"
+          # Compared as a number: SQLite drops the trailing zero of 99.80, a decimal(18,2) column keeps it.
+          check "get" true "$(curl -sf $base/orders/$id | jq '.total == 99.8')"
           check "ship" 204 "$(status -X POST $base/orders/$id/ship)"
           check "ships once" 409 "$(status -X POST $base/orders/$id/ship)"
           check "list" '["Shipped"]' "$(curl -sf $base/orders | jq -c 'map(.status)')"
