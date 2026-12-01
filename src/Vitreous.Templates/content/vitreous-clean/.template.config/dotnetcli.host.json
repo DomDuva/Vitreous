@@ -7,6 +7,7 @@
     "validation": { "longName": "validation", "shortName": "" },
     "devui": { "longName": "devui", "shortName": "" },
     "caching": { "longName": "caching", "shortName": "" },
+    "database": { "longName": "database", "shortName": "" },
     "tests": { "longName": "tests", "shortName": "" },
     "skipRestore": { "longName": "no-restore", "shortName": "" }
   },
@@ -14,6 +15,7 @@
     "-n Shop",
     "-n Shop --host mvc",
     "-n Shop --host blazor",
+    "-n Shop --database postgres",
     "-n Shop --host worker --caching redis"
   ]
 }

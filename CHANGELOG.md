@@ -16,6 +16,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `dotnet new vitreous-blazor` creates a Blazor Web App with interactive server rendering, in vertical slices: a feature's handlers and components share one folder. Components send through `ScopedSender`, an `ISender` that gives every message a DI scope of its own, because a circuit's scope lasts as long as the browser tab. On failure, `AddErrors()` puts a validation error on the `EditForm`, and `<ErrorView>` shows any other error with the status code `Error.Code` maps to. The tests use bUnit for the interactive pages. Options: `--validation`, `--devui`, `--caching none|memory|redis` and `--tests`.
 - `dotnet new vitreous-grpc` creates an ASP.NET Core gRPC service in vertical slices. A stream query is a server-streaming call, and `ToRpcException()` maps `Error.Code` to a gRPC status with the validation failures as `google.rpc.BadRequest` field violations (the rich error model). Server reflection is on in Development, for grpcurl and Postman. Options: `--validation`, `--caching none|memory|redis` and `--tests`.
 - `dotnet new vitreous-clean --host blazor` and `--host grpc` put a Blazor Web App (`<Name>.Blazor`) or a gRPC service (`<Name>.Grpc`) on top of the layers.
+- `--database sqlite|postgres|sqlserver|mysql` on `vitreous-clean` and `vitreous-api` picks the EF Core provider (SQLite by default; MySQL through Oracle's `MySql.EntityFrameworkCore`). A server database comes with a `compose.yaml` that runs it locally, a connection string to match in `appsettings.Development.json`, and tests that run on it in a container through Testcontainers. The EF Core packages and the `dotnet-ef` tool, pinned in `.config/dotnet-tools.json`, follow the target framework. In Development the app applies its migrations at startup, or creates the database from the model until the project has its first migration. `vitreous-clean` gets an `Infrastructure.Tests` project: the mapping, the domain events and the concurrency token, on the chosen database.
+
+### Changed
+
+- `dotnet new vitreous-api` stores the todos with EF Core (`AppDbContext`, SQLite by default) instead of in memory. With `--aot` they stay in memory, because EF Core isn't AOT-compatible.
+- The web hosts and the worker of `vitreous-clean` prepare the database at startup in Development only (`MigrateDatabaseAsync()`, which replaces `EnsureDatabaseCreatedAsync()`). The console host still does it on every run.
 
 ---
 

@@ -1,5 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+<!--#if (ServerDatabase) -->
+  <ItemGroup>
+    <!-- The handlers run on SQLite in memory: no server to start. Infrastructure.Tests uses the real database. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+  </ItemGroup>
+
+<!--#endif -->
   <ItemGroup>
     <ProjectReference Include="../../src/VitreousClean.1.Infrastructure/VitreousClean.1.Infrastructure.csproj" />
   </ItemGroup>

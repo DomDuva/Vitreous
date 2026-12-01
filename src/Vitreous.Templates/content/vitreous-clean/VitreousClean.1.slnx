@@ -9,6 +9,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/VitreousClean.1.Domain.Tests/VitreousClean.1.Domain.Tests.csproj" />
     <Project Path="tests/VitreousClean.1.Application.Tests/VitreousClean.1.Application.Tests.csproj" />
+    <Project Path="tests/VitreousClean.1.Infrastructure.Tests/VitreousClean.1.Infrastructure.Tests.csproj" />
     <Project Path="tests/VitreousClean.1.Architecture.Tests/VitreousClean.1.Architecture.Tests.csproj" />
     <Project Path="tests/VitreousClean.1.HOSTPROJECT.Tests/VitreousClean.1.HOSTPROJECT.Tests.csproj" />
   </Folder>

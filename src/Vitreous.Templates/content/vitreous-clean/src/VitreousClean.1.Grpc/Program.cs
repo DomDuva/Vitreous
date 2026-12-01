@@ -23,7 +23,10 @@ builder.Services.AddInfrastructure(builder.Configuration);
 
 var app = builder.Build();
 
-await app.Services.EnsureDatabaseCreatedAsync();
+// Development only: in production, apply the migrations before the app starts (see the README),
+// because several instances starting at once would each try to migrate.
+if (app.Environment.IsDevelopment())
+    await app.Services.MigrateDatabaseAsync();
 
 app.MapGrpcService<OrderGrpcService>();
 

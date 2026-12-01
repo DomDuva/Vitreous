@@ -14,6 +14,23 @@
     <!-- Generates AddVitreousHandlers() and the dispatcher at compile time. Build-time only, so
          PrivateAssets keeps it out of projects that reference this one (the tests). -->
     <PackageReference Include="Vitreous.SourceGeneration" PrivateAssets="all" />
+<!--#if (DbSqlite) -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+<!--#elseif (DbPostgres) -->
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <!-- The provider asks for a minimum version only: this keeps the relational layer on EF Core's. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+<!--#elseif (DbSqlServer) -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
+<!--#elseif (DbMySql) -->
+    <PackageReference Include="MySql.EntityFrameworkCore" />
+    <!-- The provider asks for a minimum version only: this keeps the relational layer on EF Core's. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+<!--#endif -->
+<!--#if (UseEfCore) -->
+    <!-- Lets dotnet ef build and read this project. Build-time only. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+<!--#endif -->
 <!--#if (UseValidation) -->
     <PackageReference Include="Vitreous.FluentValidation" />
     <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />

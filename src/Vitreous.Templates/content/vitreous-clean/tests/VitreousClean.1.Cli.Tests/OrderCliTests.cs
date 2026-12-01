@@ -5,6 +5,9 @@ using Vitreous.Abstractions;
 using VitreousClean._1.Cli.Common;
 using VitreousClean._1.Cli.Orders;
 using VitreousClean._1.Infrastructure;
+#if (ServerDatabase)
+using VitreousClean._1.Tests;
+#endif
 
 namespace VitreousClean._1.Cli.Tests;
 
@@ -14,15 +17,25 @@ namespace VitreousClean._1.Cli.Tests;
 /// </summary>
 public sealed class OrderCliTests : IAsyncLifetime
 {
+#if (DbSqlite)
     private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory();
+#endif
     private readonly StringWriter  _out       = new();
     private readonly StringWriter  _error     = new();
     private readonly IHost         _host;
 
+#if (DbSqlite)
     public OrderCliTests()
+#else
+    public OrderCliTests(DatabaseServer server)
+#endif
     {
         var builder = Program.CreateBuilder();
+#if (DbSqlite)
         builder.Configuration["ConnectionStrings:Database"] = $"Data Source={Path.Combine(_directory.FullName, "test.db")};Pooling=False";
+#else
+        builder.Configuration["ConnectionStrings:Database"] = server.NewDatabase();
+#endif
         builder.Services.AddSingleton(new CliOutput(_out, _error));
         _host = builder.Build();
     }
@@ -87,12 +100,14 @@ public sealed class OrderCliTests : IAsyncLifetime
         Assert.Contains("Usage:", _error.ToString());
     }
 
-    public async ValueTask InitializeAsync() => await _host.Services.EnsureDatabaseCreatedAsync();
+    public async ValueTask InitializeAsync() => await _host.Services.MigrateDatabaseAsync();
 
     public ValueTask DisposeAsync()
     {
         _host.Dispose();
+#if (DbSqlite)
         _directory.Delete(recursive: true);
+#endif
         return ValueTask.CompletedTask;
     }
 

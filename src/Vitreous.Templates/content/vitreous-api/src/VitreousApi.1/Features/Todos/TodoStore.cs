@@ -2,11 +2,9 @@ using System.Collections.Concurrent;
 
 namespace VitreousApi._1.Features.Todos;
 
-public sealed record TodoDto(Guid Id, string Title, bool Done);
-
 /// <summary>
-/// Keeps the todos in memory, so the project runs with no setup. When you add a database, the
-/// handlers use your EF Core DbContext directly in place of this class.
+/// Keeps the todos in memory: EF Core isn't AOT-compatible. To use a database with Native AOT, call
+/// it through a data access library that is, such as Npgsql or Microsoft.Data.Sqlite directly.
 /// </summary>
 public sealed class TodoStore
 {

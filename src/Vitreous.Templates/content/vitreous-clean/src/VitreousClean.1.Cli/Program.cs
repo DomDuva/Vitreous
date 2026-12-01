@@ -19,7 +19,8 @@ Console.CancelKeyPress += (_, e) =>
 
 using var host = CreateBuilder().Build();
 
-await host.Services.EnsureDatabaseCreatedAsync();
+// The app runs on your machine, so it brings its own database up to date on every run.
+await host.Services.MigrateDatabaseAsync();
 
 // Handlers are scoped, like a DbContext, and so is ISender. A web app gets a scope per request;
 // a console app creates its own: one run of the app is one unit of work.
@@ -62,12 +63,15 @@ public partial class Program
         builder.Services.AddInfrastructure(builder.Configuration);
 
         builder.Services.AddSingleton(new CliOutput(Console.Out, Console.Error));
+#if (DbSqlite)
 
         // Unless it is configured, the database is in the user's data folder: the same one from any directory.
         builder.Configuration["ConnectionStrings:Database"] ??= $"Data Source={DefaultDatabasePath()}";
+#endif
 
         return builder;
     }
+#if (DbSqlite)
 
     private static string DefaultDatabasePath()
     {
@@ -76,4 +80,5 @@ public partial class Program
 
         return Path.Combine(folder, "VitreousClean.1.db");
     }
+#endif
 }

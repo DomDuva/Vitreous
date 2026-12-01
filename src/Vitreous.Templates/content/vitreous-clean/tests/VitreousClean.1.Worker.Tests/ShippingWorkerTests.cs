@@ -7,6 +7,9 @@ using VitreousClean._1.Application.Abstractions;
 using VitreousClean._1.Application.Orders;
 using VitreousClean._1.Infrastructure;
 using VitreousClean._1.Worker.Orders;
+#if (ServerDatabase)
+using VitreousClean._1.Tests;
+#endif
 
 namespace VitreousClean._1.Worker.Tests;
 
@@ -17,17 +20,27 @@ namespace VitreousClean._1.Worker.Tests;
 /// </summary>
 public sealed class ShippingWorkerTests : IAsyncLifetime
 {
+#if (DbSqlite)
     private readonly DirectoryInfo    _directory = Directory.CreateTempSubdirectory();
+#endif
     private readonly FakeTimeProvider _time      = new();
     private readonly FakeEmailSender  _email     = new();
     private readonly IHost            _host;
     private readonly ShippingWorker   _worker;
 
+#if (DbSqlite)
     public ShippingWorkerTests()
+#else
+    public ShippingWorkerTests(DatabaseServer server)
+#endif
     {
         // Development validates scopes, as dotnet run does: resolving ISender outside one fails.
         var builder = Program.CreateBuilder(["--environment=Development"]);
+#if (DbSqlite)
         builder.Configuration["ConnectionStrings:Database"] = $"Data Source={Path.Combine(_directory.FullName, "test.db")};Pooling=False";
+#else
+        builder.Configuration["ConnectionStrings:Database"] = server.NewDatabase();
+#endif
         builder.Services.AddSingleton<TimeProvider>(_time);
         builder.Services.AddSingleton<IEmailSender>(_email);
 
@@ -78,12 +91,14 @@ public sealed class ShippingWorkerTests : IAsyncLifetime
         Assert.Equal("Placed", (await Send(new GetOrderQuery(late))).Status);
     }
 
-    public async ValueTask InitializeAsync() => await _host.Services.EnsureDatabaseCreatedAsync();
+    public async ValueTask InitializeAsync() => await _host.Services.MigrateDatabaseAsync();
 
     public ValueTask DisposeAsync()
     {
         _host.Dispose();
+#if (DbSqlite)
         _directory.Delete(recursive: true);
+#endif
         return ValueTask.CompletedTask;
     }
 

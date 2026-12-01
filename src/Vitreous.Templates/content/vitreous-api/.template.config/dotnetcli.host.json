@@ -6,12 +6,14 @@
     "validation": { "longName": "validation", "shortName": "" },
     "devui": { "longName": "devui", "shortName": "" },
     "caching": { "longName": "caching", "shortName": "" },
+    "database": { "longName": "database", "shortName": "" },
     "tests": { "longName": "tests", "shortName": "" },
     "aot": { "longName": "aot", "shortName": "" },
     "skipRestore": { "longName": "no-restore", "shortName": "" }
   },
   "usageExamples": [
     "-n Shop",
+    "-n Shop --database postgres",
     "-n Shop --caching redis",
     "-n Shop --aot"
   ]

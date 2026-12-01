@@ -5,11 +5,15 @@ using VitreousClean._1.Worker.Orders;
 
 var host = CreateBuilder(args).Build();
 
-await host.Services.EnsureDatabaseCreatedAsync();
-
-// Sample data, so the first run has something to do. Delete it along with SampleOrders.cs.
 if (host.Services.GetRequiredService<IHostEnvironment>().IsDevelopment())
+{
+    // Development only: in production, apply the migrations before the worker starts (see the README),
+    // because several instances starting at once would each try to migrate.
+    await host.Services.MigrateDatabaseAsync();
+
+    // Sample data, so the first run has something to do. Delete it along with SampleOrders.cs.
     await SampleOrders.Place(host.Services);
+}
 
 await host.RunAsync();
 

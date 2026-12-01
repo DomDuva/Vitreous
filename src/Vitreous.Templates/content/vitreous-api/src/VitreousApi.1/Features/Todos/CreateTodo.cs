@@ -4,6 +4,9 @@ using FluentValidation;
 using Vitreous;
 using Vitreous.Abstractions;
 using VitreousApi._1.Common;
+#if (UseEfCore)
+using VitreousApi._1.Data;
+#endif
 
 namespace VitreousApi._1.Features.Todos;
 
@@ -20,11 +23,36 @@ public sealed class CreateTodoValidator : AbstractValidator<CreateTodoCommand>
 {
     public CreateTodoValidator()
     {
+#if (UseEfCore)
+        RuleFor(c => c.Title).NotEmpty().MaximumLength(Todo.MaxTitleLength);
+#else
         RuleFor(c => c.Title).NotEmpty().MaximumLength(200);
+#endif
     }
 }
 #endif
 
+#if (UseEfCore)
+public sealed class CreateTodoHandler(AppDbContext db) : ICommandHandler<CreateTodoCommand, TodoDto>
+{
+    public async ValueTask<Result<TodoDto>> Handle(CreateTodoCommand command, CancellationToken ct = default)
+    {
+#if (!UseValidation)
+        // Expected failures are returned as an Error, not thrown.
+        if (string.IsNullOrWhiteSpace(command.Title))
+            return Error.Validation("A todo needs a title.");
+        if (command.Title.Length > Todo.MaxTitleLength)
+            return Error.Validation($"A todo's title can't be longer than {Todo.MaxTitleLength} characters.");
+
+#endif
+        var todo = new Todo { Id = Guid.NewGuid(), Title = command.Title.Trim() };
+        db.Todos.Add(todo);
+        await db.SaveChangesAsync(ct);
+
+        return todo.ToDto();
+    }
+}
+#else
 public sealed class CreateTodoHandler(TodoStore store) : ICommandHandler<CreateTodoCommand, TodoDto>
 {
     public ValueTask<Result<TodoDto>> Handle(CreateTodoCommand command, CancellationToken ct = default)
@@ -40,6 +68,7 @@ public sealed class CreateTodoHandler(TodoStore store) : ICommandHandler<CreateT
         return new(store.Add(command.Title.Trim()));
     }
 }
+#endif
 
 public static class CreateTodoEndpoint
 {

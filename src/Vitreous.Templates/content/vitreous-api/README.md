@@ -8,6 +8,9 @@ An ASP.NET Core minimal API built with [Vitreous](https://domduva.github.io/Vitr
 src/VitreousApi.1/
   Program.cs                  service registration and the pipeline behaviors
   Common/                     code every feature shares: Result → HTTP mapping, logging behavior
+<!--#if (UseEfCore) -->
+  Data/                       the EF Core DbContext, and the migration at startup
+<!--#endif -->
   Features/Todos/             one feature: a file per command or query, plus its endpoints
 <!--#if (UseValidation) -->
     CreateTodo.cs             command + validator + handler + endpoint
@@ -22,7 +25,12 @@ src/VitreousApi.1/
     ListTodos.cs              stream query (IAsyncEnumerable)
     CompleteTodo.cs           command without a result, publishes TodoCompleted
     TodoCompleted.cs          notification and its handler
-    TodoStore.cs              in-memory storage
+<!--#if (UseEfCore) -->
+    Todo.cs                   the entity and its table mapping
+<!--#else -->
+    TodoStore.cs              in-memory storage (EF Core isn't AOT-compatible)
+<!--#endif -->
+    TodoDto.cs                what the endpoints return
 <!--#if (aot) -->
   Common/AppJsonContext.cs    every JSON type, for the source-generated serializer
 <!--#endif -->
@@ -33,6 +41,14 @@ tests/                        endpoint tests (WebApplicationFactory) and handler
 
 ## Run it
 
+<!--#if (ServerDatabase) -->
+Start the database first. `compose.yaml` runs it in Docker, on the port its connection string expects:
+
+```sh
+docker compose up -d --wait
+```
+
+<!--#endif -->
 ```sh
 dotnet run --project src/VitreousApi.1
 ```
@@ -44,7 +60,39 @@ Then open `/scalar/v1` for the API reference.
 <!--#endif -->
 <!--#if (caching == "redis") -->
 
-Queries are cached in Redis. Start one locally first with `docker compose up -d`. The connection string is in `appsettings.Development.json`. When Redis is down, queries still run, without the cache.
+Queries are cached in Redis, which `docker compose up -d --wait` starts locally. The connection string is in `appsettings.Development.json`. When Redis is down, queries still run, without the cache.
+<!--#endif -->
+<!--#if (UseEfCore) -->
+
+## The database
+
+<!--#if (DbSqlite) -->
+The todos are in a SQLite file, `src/VitreousApi.1/VitreousApi.1.db`. Its connection string is in `appsettings.json`.
+<!--#else -->
+The todos are in the database that `compose.yaml` runs. The connection string is in `appsettings.Development.json`. In other environments, set it in `ConnectionStrings__Database`.
+<!--#endif -->
+<!--#if (DbMySql && Framework == "net11.0") -->
+
+MySql.EntityFrameworkCore has no EF Core 11 release yet, so the EF Core packages and `dotnet-ef` stay on 10.x, which runs on .NET 11. Move them all to 11.x together once it ships.
+<!--#endif -->
+
+Handlers use `AppDbContext` directly: a `DbContext` already is a unit of work, and each `DbSet` a repository. Each feature maps its own entities, as `Todo.cs` does.
+
+In Development, the app brings the database up to date when it starts: it applies the [EF Core migrations](https://learn.microsoft.com/ef/core/managing-schemas/migrations/) that haven't run yet. The project has none yet, so the first run creates the database from the model (`EnsureCreated`) and logs a reminder. A database created that way can't be migrated later, so drop it and add the first migration before the model changes, or before you have data to keep:
+
+```sh
+dotnet tool restore
+dotnet ef database drop -p src/VitreousApi.1
+dotnet ef migrations add InitialCreate -p src/VitreousApi.1
+```
+
+From then on, add a migration after each change to the model. `.config/dotnet-tools.json` pins `dotnet-ef` to the project's EF Core version.
+
+In production, apply the migrations before the new version starts, not from the app, because several instances would each try to migrate: `dotnet ef migrations bundle` builds an executable that applies them, and `dotnet ef migrations script --idempotent` writes the SQL.
+<!--#if (ServerDatabase) -->
+
+On the first run, EF Core can log a connection error while it checks whether the database exists. It creates the database right after.
+<!--#endif -->
 <!--#endif -->
 <!--#if (tests) -->
 
@@ -53,6 +101,10 @@ Queries are cached in Redis. Start one locally first with `docker compose up -d`
 ```sh
 dotnet test
 ```
+<!--#if (ServerDatabase) -->
+
+The endpoint tests run on the real database, in a container that [Testcontainers](https://dotnet.testcontainers.org/) starts and removes, so Docker must be running. The handler tests run on SQLite in memory.
+<!--#endif -->
 <!--#endif -->
 <!--#if (aot) -->
 

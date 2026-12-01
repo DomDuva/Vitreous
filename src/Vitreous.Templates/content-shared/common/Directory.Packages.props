@@ -55,18 +55,25 @@
 <!--#if (UseEfCore) -->
 
   <ItemGroup>
-<!--#if (Framework == "net8.0") -->
-    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="8.0.34" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="8.0.34" />
-<!--#elseif (Framework == "net9.0") -->
-    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="9.0.23" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="9.0.23" />
-<!--#elseif (Framework == "net10.0") -->
-    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.15" />
+<!--#if (DbMySql && Framework == "net11.0") -->
+    <!-- MySql.EntityFrameworkCore has no EF Core 11 release yet: all EF Core packages stay on 10.x, which runs on .NET 11. -->
 <!--#else -->
-    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.0" />
+    <!-- EF Core's major version follows the target framework. Keep all EF Core packages, and dotnet-ef, on one version. -->
+<!--#endif -->
+    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="EFCORE_VERSION" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="EFCORE_VERSION" />
+<!--#if (DbPostgres || DbMySql) -->
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="EFCORE_VERSION" />
+<!--#endif -->
+<!--#if (DbSqlite || tests) -->
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="EFCORE_VERSION" />
+<!--#endif -->
+<!--#if (DbPostgres) -->
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="NPGSQL_VERSION" />
+<!--#elseif (DbSqlServer) -->
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="EFCORE_VERSION" />
+<!--#elseif (DbMySql) -->
+    <PackageVersion Include="MySql.EntityFrameworkCore" Version="10.0.12" />
 <!--#endif -->
   </ItemGroup>
 <!--#endif -->
@@ -115,6 +122,13 @@
 <!--#endif -->
 <!--#if (UseBunit) -->
     <PackageVersion Include="bunit" Version="2.15.2" />
+<!--#endif -->
+<!--#if (DbPostgres) -->
+    <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
+<!--#elseif (DbSqlServer) -->
+    <PackageVersion Include="Testcontainers.MsSql" Version="4.17.0" />
+<!--#elseif (DbMySql) -->
+    <PackageVersion Include="Testcontainers.MySql" Version="4.17.0" />
 <!--#endif -->
 <!--#if (UseFakeTime) -->
 <!--#if (Framework == "net8.0") -->

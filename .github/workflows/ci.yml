@@ -212,6 +212,21 @@ jobs:
           - { template: vitreous-clean, name: razor caching redis, args: "--host razor --caching redis", host: Web }
           - { template: vitreous-clean, name: blazor options off, args: "--host blazor --validation false --devui false", host: Blazor, project: My-Shop, web: true }
           - { template: vitreous-clean, name: grpc options off, args: "--host grpc --validation false", host: Grpc, project: My-Shop, grpc: true }
+          # Databases, on net10.0. Each adds the first migration, so the app migrates at startup
+          # (the rows above have none, so it creates the database from the model). The tests run on
+          # the database in a container (Testcontainers); the app runs on compose.yaml's.
+          - { template: vitreous-api, name: sqlite migrations, args: "--database sqlite", database: sqlite }
+          - { template: vitreous-api, name: postgres, args: "--database postgres", database: postgres }
+          - { template: vitreous-api, name: sqlserver, args: "--database sqlserver", database: sqlserver }
+          - { template: vitreous-api, name: mysql redis, args: "--database mysql --caching redis", database: mysql }
+          - { template: vitreous-clean, name: sqlite migrations, args: "--database sqlite", host: Api, database: sqlite }
+          - { template: vitreous-clean, name: postgres, args: "--database postgres", host: Api, database: postgres, items: true }
+          - { template: vitreous-clean, name: sqlserver, args: "--database sqlserver", host: Api, database: sqlserver }
+          - { template: vitreous-clean, name: mysql, args: "--database mysql", host: Api, database: mysql }
+          - { template: vitreous-clean, name: console postgres, args: "--host console --database postgres", host: Cli, database: postgres }
+          - { template: vitreous-clean, name: worker mysql, args: "--host worker --database mysql", host: Worker, database: mysql }
+          - { template: vitreous-clean, name: blazor sqlserver, args: "--host blazor --database sqlserver", host: Blazor, web: true, database: sqlserver }
+          - { template: vitreous-clean, name: grpc postgres redis, args: "--host grpc --database postgres --caching redis", host: Grpc, grpc: true, database: postgres }
 
     env:
       PROJECT: ${{ matrix.project || 'Probe' }}
@@ -262,6 +277,22 @@ jobs:
             --vitreous-version ${{ env.CI_PACKAGE_VERSION }} ${{ matrix.args }}
           find "$PROJECT" -type f | sort
 
+      # The project ships no migrations: they depend on the provider and the EF Core version. This
+      # is the README's first step, with the dotnet-ef version the template pins.
+      - name: Add the first migration
+        if: matrix.database
+        working-directory: ${{ runner.temp }}/${{ env.PROJECT }}
+        run: |
+          # dotnet ef reads the project's metadata, which needs a restore: the project was created with --no-restore.
+          dotnet restore
+          dotnet tool restore
+          if [ -n "${{ matrix.host }}" ]; then
+            dotnet ef migrations add InitialCreate -p "src/$PROJECT.Infrastructure" -s "src/$PROJECT.${{ matrix.host }}"
+          else
+            dotnet ef migrations add InitialCreate -p "src/$PROJECT"
+          fi
+          find src -path '*/Migrations/*' -name '*InitialCreate.cs'
+
       - name: Build
         working-directory: ${{ runner.temp }}/${{ env.PROJECT }}
         run: dotnet build -warnaserror
@@ -274,6 +305,12 @@ jobs:
           else
             echo "Created with --tests false: no test project."
           fi
+
+      # The run steps below use the connection strings in appsettings, which match compose.yaml.
+      - name: Start compose.yaml
+        if: matrix.database && matrix.database != 'sqlite'
+        working-directory: ${{ runner.temp }}/${{ env.PROJECT }}
+        run: docker compose up -d --wait
 
       - name: Run the console app
         if: matrix.template == 'vitreous-console'
@@ -341,13 +378,17 @@ jobs:
           check "no lines" 400 "$(status -H 'content-type: application/json' -X POST $base/orders -d '{}')"
           check "not found" 404 "$(status $base/orders/00000000-0000-0000-0000-000000000000)"
           check "domain events" 2 "$(grep -c 'Email to ada@example.com' app.log)"
+          # With a migration, the app migrates; without one, it creates the database and says so.
+          check "schema" "${{ matrix.database && '0' || '1' }}" "$(grep -c 'has no EF Core migrations yet' app.log)"
 
       - name: Run the layered solution (console)
         if: matrix.host == 'Cli'
         working-directory: ${{ runner.temp }}/${{ env.PROJECT }}
-        env:
-          ConnectionStrings__Database: Data Source=${{ runner.temp }}/orders.db
         run: |
+          # SQLite: a file of its own. A server database: the one in appsettings.json.
+          if [ -z "${{ matrix.database }}" ] || [ "${{ matrix.database }}" = sqlite ]; then
+            export ConnectionStrings__Database="Data Source=$RUNNER_TEMP/orders.db"
+          fi
           app() { dotnet run --no-build --project "src/$PROJECT.Cli" -- "$@"; }
           check() { # name expected actual
             if [ "$2" != "$3" ]; then
@@ -501,6 +542,32 @@ jobs:
           dotnet build -warnaserror
           dotnet test --no-build
 
+      - name: Run the API
+        if: matrix.template == 'vitreous-api' && matrix.database
+        working-directory: ${{ runner.temp }}/${{ env.PROJECT }}
+        run: |
+          dll=$PWD/$(find "src/$PROJECT/bin" -name "$PROJECT.dll" | head -1)
+          base=http://127.0.0.1:5080
+          (cd "src/$PROJECT" && ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=$base exec dotnet "$dll") > app.log 2>&1 &
+          for _ in $(seq 100); do curl -sf $base/todos > /dev/null && break; sleep 0.1; done
+
+          check() { # name expected actual
+            if [ "$2" != "$3" ]; then
+              echo "::error::$1: expected '$2', got '$3'"; cat app.log; exit 1
+            fi
+            echo "ok   $1"
+          }
+          status() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
+
+          id=$(curl -sf -H 'content-type: application/json' -X POST $base/todos -d '{"title":"ship it"}' | jq -r .id)
+          check "create" '"ship it"' "$(curl -sf $base/todos/$id | jq .title)"
+          check "blank title" 400 "$(status -H 'content-type: application/json' -X POST $base/todos -d '{"title":" "}')"
+          check "complete" 204 "$(status -X POST $base/todos/$id/complete)"
+          check "done" true "$(curl -sf $base/todos/$id | jq .done)"
+          check "not found" 404 "$(status $base/todos/00000000-0000-0000-0000-000000000000)"
+          check "stream" '["ship it"]' "$(curl -sf $base/todos | jq -c 'map(.title)')"
+          check "migrated" 0 "$(grep -c 'has no EF Core migrations yet' app.log)"
+
       - name: Publish with Native AOT and call the API
         if: matrix.aot
         working-directory: ${{ runner.temp }}/${{ env.PROJECT }}
@@ -525,6 +592,70 @@ jobs:
           check "cache invalidated" true "$(curl -sf $base/todos/$id | jq .done)"
           check "not found" 404 "$(status $base/todos/00000000-0000-0000-0000-000000000000)"
           check "stream" '["ship it"]' "$(curl -sf $base/todos | jq -c 'map(.title)')"
+
+  # The server databases on the frameworks the templates job runs them on net10.0 only: each
+  # project must restore, including the pinned dotnet-ef, and build with warnings as errors.
+  templates-databases:
+    name: Template ${{ matrix.template }} (databases on net8.0, net9.0, net11.0)
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        template: [vitreous-api, vitreous-clean]
+
+    steps:
+      - name: Download packages
+        uses: actions/download-artifact@v8
+        with:
+          name: ci-packages
+          path: ./artifacts
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            8.x
+            9.x
+            10.x
+            11.x
+
+      - name: Install the templates
+        run: dotnet new install ./artifacts/Vitreous.Templates.${{ env.CI_PACKAGE_VERSION }}.nupkg
+
+      - name: Create and build
+        working-directory: ${{ runner.temp }}
+        run: |
+          cat > nuget.config <<EOF
+          <?xml version="1.0" encoding="utf-8"?>
+          <configuration>
+            <packageSources>
+              <clear />
+              <add key="local" value="$GITHUB_WORKSPACE/artifacts" />
+              <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+            </packageSources>
+            <packageSourceMapping>
+              <packageSource key="local">
+                <package pattern="Vitreous" />
+                <package pattern="Vitreous.*" />
+              </packageSource>
+              <packageSource key="nuget.org">
+                <package pattern="*" />
+              </packageSource>
+            </packageSourceMapping>
+          </configuration>
+          EOF
+          for framework in net8.0 net9.0 net11.0; do
+            for database in postgres sqlserver mysql; do
+              name="Probe-${framework%.0}-$database"
+              echo "::group::${{ matrix.template }} -f $framework --database $database"
+              dotnet new ${{ matrix.template }} -n "$name" --no-restore \
+                --vitreous-version ${{ env.CI_PACKAGE_VERSION }} -f $framework --database $database
+              (cd "$name" && dotnet tool restore && dotnet build -warnaserror)
+              rm -rf "$name"
+              echo "::endgroup::"
+            done
+          done
 
   # Publishes the AOT sample with Native AOT (any trim/AOT warning fails the build, since
   # warnings are errors) and checks every endpoint of the native binary.
