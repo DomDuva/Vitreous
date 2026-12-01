@@ -1,0 +1,61 @@
+syntax = "proto3";
+
+// The contract that clients code against, in any language. Grpc.Tools turns it into C# at build
+// time: OrderService.OrderServiceBase for the service to derive from, a client, and a class per message.
+option csharp_namespace = "VitreousClean._1.Grpc.Protos";
+
+package orders;
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+service OrderService {
+  rpc PlaceOrder (PlaceOrderRequest) returns (PlaceOrderReply);
+  rpc GetOrder (GetOrderRequest) returns (Order);
+  rpc ShipOrder (ShipOrderRequest) returns (google.protobuf.Empty);
+
+  // Server streaming: the orders go to the client one at a time, as EF Core reads them.
+  rpc ListOrders (ListOrdersRequest) returns (stream Order);
+}
+
+// Protobuf has no Guid or decimal type: ids and amounts travel as text, such as "49.90", so no
+// cent is lost to a floating-point number.
+message OrderLine {
+  string product = 1;
+  int32 quantity = 2;
+  string unit_price = 3;
+}
+
+message Order {
+  string id = 1;
+  string customer_email = 2;
+  string status = 3;
+  string total = 4;
+  string currency = 5;
+  google.protobuf.Timestamp placed_at = 6;
+  google.protobuf.Timestamp shipped_at = 7;
+  repeated OrderLine lines = 8;
+}
+
+message PlaceOrderRequest {
+  string customer_email = 1;
+  string currency = 2;
+  repeated OrderLine lines = 3;
+}
+
+message PlaceOrderReply {
+  string id = 1;
+}
+
+message GetOrderRequest {
+  string id = 1;
+}
+
+message ShipOrderRequest {
+  string id = 1;
+}
+
+// Empty for every order, or a status: Placed or Shipped.
+message ListOrdersRequest {
+  string status = 1;
+}

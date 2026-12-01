@@ -13,6 +13,7 @@
   "usageExamples": [
     "-n Shop",
     "-n Shop --host mvc",
+    "-n Shop --host blazor",
     "-n Shop --host worker --caching redis"
   ]
 }

@@ -1,0 +1,40 @@
+syntax = "proto3";
+
+// The contract that clients code against, in any language. Grpc.Tools turns it into C# at build
+// time: TodoService.TodoServiceBase for the service to derive from, a client, and a class per message.
+option csharp_namespace = "VitreousGrpc._1.Protos";
+
+package todos;
+
+import "google/protobuf/empty.proto";
+
+service TodoService {
+  rpc CreateTodo (CreateTodoRequest) returns (Todo);
+  rpc GetTodo (GetTodoRequest) returns (Todo);
+  rpc CompleteTodo (CompleteTodoRequest) returns (google.protobuf.Empty);
+
+  // Server streaming: the todos go to the client one at a time, as the stream query yields them.
+  rpc ListTodos (ListTodosRequest) returns (stream Todo);
+}
+
+// Protobuf has no Guid type: ids travel as text.
+message Todo {
+  string id = 1;
+  string title = 2;
+  bool done = 3;
+}
+
+message CreateTodoRequest {
+  string title = 1;
+}
+
+message GetTodoRequest {
+  string id = 1;
+}
+
+message CompleteTodoRequest {
+  string id = 1;
+}
+
+message ListTodosRequest {
+}

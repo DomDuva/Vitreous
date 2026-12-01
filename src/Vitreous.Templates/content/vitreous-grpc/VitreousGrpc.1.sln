@@ -1,0 +1,42 @@
+
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{C5E81B47-2D6A-4F93-B0C8-7A1D4E6F3B01}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VitreousGrpc.1", "src\VitreousGrpc.1\VitreousGrpc.1.csproj", "{C5E81B47-2D6A-4F93-B0C8-7A1D4E6F3B02}"
+EndProject
+#if (tests)
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{C5E81B47-2D6A-4F93-B0C8-7A1D4E6F3B03}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VitreousGrpc.1.Tests", "tests\VitreousGrpc.1.Tests\VitreousGrpc.1.Tests.csproj", "{C5E81B47-2D6A-4F93-B0C8-7A1D4E6F3B04}"
+EndProject
+#endif
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{C5E81B47-2D6A-4F93-B0C8-7A1D4E6F3B02}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C5E81B47-2D6A-4F93-B0C8-7A1D4E6F3B02}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C5E81B47-2D6A-4F93-B0C8-7A1D4E6F3B02}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C5E81B47-2D6A-4F93-B0C8-7A1D4E6F3B02}.Release|Any CPU.Build.0 = Release|Any CPU
+#if (tests)
+		{C5E81B47-2D6A-4F93-B0C8-7A1D4E6F3B04}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C5E81B47-2D6A-4F93-B0C8-7A1D4E6F3B04}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C5E81B47-2D6A-4F93-B0C8-7A1D4E6F3B04}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C5E81B47-2D6A-4F93-B0C8-7A1D4E6F3B04}.Release|Any CPU.Build.0 = Release|Any CPU
+#endif
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{C5E81B47-2D6A-4F93-B0C8-7A1D4E6F3B02} = {C5E81B47-2D6A-4F93-B0C8-7A1D4E6F3B01}
+#if (tests)
+		{C5E81B47-2D6A-4F93-B0C8-7A1D4E6F3B04} = {C5E81B47-2D6A-4F93-B0C8-7A1D4E6F3B03}
+#endif
+	EndGlobalSection
+EndGlobal

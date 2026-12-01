@@ -1,0 +1,84 @@
+@page "/orders/{Id:guid}"
+@rendermode InteractiveServer
+@inject ScopedSender Sender
+
+@if (_error is not null)
+{
+    <ErrorView Error="_error" />
+}
+else if (_order is not null)
+{
+    <PageTitle>Order @_order.Id · VitreousClean.1</PageTitle>
+
+    <p><a href="/">All orders</a></p>
+    <div class="heading">
+        <h1>Order for @_order.CustomerEmail</h1>
+        <span class="badge @(_order.Status == "Shipped" ? "done" : null)">@_order.Status</span>
+    </div>
+
+    <p class="muted">
+        Placed @_order.PlacedAt.ToString("g")
+        @if (_order.ShippedAt is { } shippedAt)
+        {
+            <span>· shipped @shippedAt.ToString("g")</span>
+        }
+    </p>
+
+    <table>
+        <thead>
+            <tr><th>Product</th><th class="number">Quantity</th><th class="number">Unit price</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var line in _order.Lines)
+            {
+                <tr><td>@line.Product</td><td class="number">@line.Quantity</td><td class="number">@line.UnitPrice.ToString("0.00")</td></tr>
+            }
+        </tbody>
+        <tfoot>
+            <tr><th colspan="2">Total</th><th class="number">@($"{_order.Total:0.00} {_order.Currency}")</th></tr>
+        </tfoot>
+    </table>
+
+    @if (_order.Status == "Placed")
+    {
+        @* Interactive: the click runs ShipAsync on the server, over the circuit, and the page
+           updates in place. No form post and no redirect. *@
+        <button type="button" @onclick="ShipAsync" disabled="@_sending">Ship the order</button>
+    }
+}
+
+@code {
+    [Parameter]
+    public Guid Id { get; set; }
+
+    private OrderDto? _order;
+    private Error? _error;
+    private bool _sending;
+
+    // With prerendering this runs twice: once for the HTML the browser shows first, and once more
+    // when the circuit connects.
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async Task ShipAsync()
+    {
+        // An order ships only once: when another tab shipped it first, the domain returns
+        // Error.Conflict, shown as a 409.
+        _sending = true;
+        var shipped = await Sender.Send(new ShipOrderCommand(Id));
+        _sending = false;
+
+        if (shipped.IsFailure)
+            _error = shipped.Error;
+        else
+            await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var order = await Sender.Send(new GetOrderQuery(Id));
+        if (order.IsSuccess)
+            _order = order.Value;
+        else
+            _error = order.Error;
+    }
+}

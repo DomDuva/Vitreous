@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/VitreousGrpc.1/VitreousGrpc.1.csproj" />
+  </Folder>
+<!--#if (tests) -->
+  <Folder Name="/tests/">
+    <Project Path="tests/VitreousGrpc.1.Tests/VitreousGrpc.1.Tests.csproj" />
+  </Folder>
+<!--#endif -->
+</Solution>

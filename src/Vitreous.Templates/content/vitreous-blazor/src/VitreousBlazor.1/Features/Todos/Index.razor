@@ -1,0 +1,52 @@
+@page "/"
+@page "/todos"
+@inject ScopedSender Sender
+
+@* No @rendermode: a static page. It is rendered once per request, like a Razor Page, and needs
+   no circuit because it only shows links. *@
+@if (_error is not null)
+{
+    <ErrorView Error="_error" />
+}
+else
+{
+    <PageTitle>Todos · VitreousBlazor.1</PageTitle>
+
+    <div class="heading">
+        <h1>Todos</h1>
+        <a class="button" href="/todos/create">New todo</a>
+    </div>
+
+    @if (_todos.Count == 0)
+    {
+        <p class="muted">Nothing to do yet.</p>
+    }
+    else
+    {
+        <ul class="list">
+            @foreach (var todo in _todos)
+            {
+                <li>
+                    <a href="/todos/@todo.Id">@todo.Title</a>
+                    <span class="badge @(todo.Done ? "done" : null)">@(todo.Done ? "Done" : "To do")</span>
+                </li>
+            }
+        </ul>
+    }
+}
+
+@code {
+    private IReadOnlyList<TodoDto> _todos = [];
+    private Error? _error;
+
+    // A component turns a message's Result into markup. The handlers are the same as in an API:
+    // only this part is Blazor.
+    protected override async Task OnInitializedAsync()
+    {
+        var todos = await Sender.Send(new ListTodosQuery());
+        if (todos.IsSuccess)
+            _todos = todos.Value;
+        else
+            _error = todos.Error;
+    }
+}

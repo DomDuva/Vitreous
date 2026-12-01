@@ -1,0 +1,59 @@
+@page "/todos/{Id:guid}"
+@rendermode InteractiveServer
+@inject ScopedSender Sender
+
+@if (_error is not null)
+{
+    <ErrorView Error="_error" />
+}
+else if (_todo is not null)
+{
+    <PageTitle>@_todo.Title · VitreousBlazor.1</PageTitle>
+
+    <p><a href="/">All todos</a></p>
+    <div class="heading">
+        <h1>@_todo.Title</h1>
+        <span class="badge @(_todo.Done ? "done" : null)">@(_todo.Done ? "Done" : "To do")</span>
+    </div>
+
+    @if (!_todo.Done)
+    {
+        @* Interactive: the click runs CompleteAsync on the server, over the circuit, and the page
+           updates in place. No form post and no redirect. *@
+        <button type="button" @onclick="CompleteAsync" disabled="@_sending">Mark as done</button>
+    }
+}
+
+@code {
+    [Parameter]
+    public Guid Id { get; set; }
+
+    private TodoDto? _todo;
+    private Error? _error;
+    private bool _sending;
+
+    // With prerendering this runs twice: once for the HTML the browser shows first, and once more
+    // when the circuit connects.
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async Task CompleteAsync()
+    {
+        _sending = true;
+        var completed = await Sender.Send(new CompleteTodoCommand(Id));
+        _sending = false;
+
+        if (completed.IsFailure)
+            _error = completed.Error;
+        else
+            await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var todo = await Sender.Send(new GetTodoQuery(Id));
+        if (todo.IsSuccess)
+            _todo = todo.Value;
+        else
+            _error = todo.Error;
+    }
+}
