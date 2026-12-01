@@ -1,0 +1,94 @@
+@page "/orders/place"
+@rendermode InteractiveServer
+@inject ScopedSender Sender
+@inject NavigationManager Navigation
+
+@* Interactive: the form is submitted over the circuit, so the errors appear without a page load. *@
+@if (_error is not null)
+{
+    <ErrorView Error="_error" />
+}
+else
+{
+    <PageTitle>Place an order · VitreousClean.1</PageTitle>
+
+    <h1>Place an order</h1>
+
+    <EditForm EditContext="_form" OnSubmit="PlaceAsync" class="form">
+        @* Lists what is wrong with the input, whether the validator or the domain found it. *@
+        <ValidationSummary />
+
+        <label for="customer-email">Customer email</label>
+        <InputText id="customer-email" type="email" @bind-Value="_input.CustomerEmail" autofocus />
+
+        <label for="currency">Currency</label>
+        <InputText id="currency" maxlength="3" @bind-Value="_input.Currency" />
+
+        <fieldset>
+            <legend>Line</legend>
+            <label for="product">Product</label>
+            <InputText id="product" @bind-Value="_input.Product" />
+
+            <label for="quantity">Quantity</label>
+            <InputNumber id="quantity" min="1" @bind-Value="_input.Quantity" />
+
+            <label for="unit-price">Unit price</label>
+            <InputNumber id="unit-price" min="0" step="0.01" @bind-Value="_input.UnitPrice" />
+        </fieldset>
+
+        <div class="actions">
+            <button type="submit" disabled="@_sending">Place the order</button>
+            <a href="/">Cancel</a>
+        </div>
+    </EditForm>
+}
+
+@code {
+    // What the form edits. @bind needs properties it can set, and a command is immutable, so the
+    // form has a class of its own. It has one line, where the command has a list.
+    private readonly PlaceOrderForm _input = new();
+    private EditContext _form = null!;
+    private ValidationMessageStore _messages = null!;
+    private Error? _error;
+    private bool _sending;
+
+    protected override void OnInitialized()
+    {
+        _form     = new EditContext(_input);
+        _messages = new ValidationMessageStore(_form);
+
+        // Editing a field clears its messages until the next submit.
+        _form.OnFieldChanged += (_, e) => _messages.Clear(e.FieldIdentifier);
+    }
+
+    // No DataAnnotationsValidator: the validator and the domain check the command when it is sent,
+    // and AddErrors puts their failures on the form's fields.
+    private async Task PlaceAsync()
+    {
+        _sending = true;
+        _messages.Clear();
+
+        var placed = await Sender.Send(new PlaceOrderCommand(
+            _input.CustomerEmail,
+            _input.Currency,
+            [new PlaceOrderLine(_input.Product, _input.Quantity, _input.UnitPrice)]));
+        _sending = false;
+
+        if (placed.IsSuccess)
+            Navigation.NavigateTo($"/orders/{placed.Value}");
+        // The failures of the line are named Lines[0].Product and so on: the form's field is Product.
+        else if (_messages.AddErrors(placed.Error, _input, static property => property.Replace("Lines[0].", "")))
+            _form.NotifyValidationStateChanged();
+        else
+            _error = placed.Error;
+    }
+
+    private sealed class PlaceOrderForm
+    {
+        public string CustomerEmail { get; set; } = "";
+        public string Currency { get; set; } = "EUR";
+        public string Product { get; set; } = "";
+        public int Quantity { get; set; } = 1;
+        public decimal UnitPrice { get; set; }
+    }
+}

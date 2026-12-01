@@ -99,9 +99,11 @@ dotnet new vitreous-api -n Shop
 | `vitreous-api` | A minimal API in vertical slices |
 | `vitreous-mvc` | An MVC app (controllers and views) in vertical slices |
 | `vitreous-razor` | A Razor Pages app in vertical slices |
+| `vitreous-blazor` | A Blazor Web App (interactive server) in vertical slices |
+| `vitreous-grpc` | A gRPC service in vertical slices |
 | `vitreous-console` | A command-line app in vertical slices |
 | `vitreous-worker` | A background service in vertical slices |
-| `vitreous-clean` | A layered solution (Domain, Application, Infrastructure) with a host: `--host api`, `mvc`, `razor`, `console` or `worker` |
+| `vitreous-clean` | A layered solution (Domain, Application, Infrastructure) with a host: `--host api`, `mvc`, `razor`, `blazor`, `grpc`, `console` or `worker` |
 | `vitreous-command`, `vitreous-query`, `vitreous-notification`, `vitreous-behavior` | A message and its handler, or a pipeline behavior, in an existing project |
 
 Every project template takes `-f net8.0` to `net11.0`, `--validation` and `--tests`. Most also take `--caching none|memory|redis`, and `vitreous-api` takes `--aot`. Start with vertical slices; pick `vitreous-clean` when you have business rules to keep apart from the database and the app around them. See [Project templates](https://domduva.github.io/Vitreous/guides/templates/) for every option and what is in each project.

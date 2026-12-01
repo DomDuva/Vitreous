@@ -154,6 +154,14 @@ jobs:
           - { template: vitreous-razor, name: net9.0, args: "-f net9.0", web: true }
           - { template: vitreous-razor, name: net10.0, args: "-f net10.0", web: true, items: true }
           - { template: vitreous-razor, name: net11.0, args: "-f net11.0", web: true }
+          - { template: vitreous-blazor, name: net8.0, args: "-f net8.0", web: true, items: true }
+          - { template: vitreous-blazor, name: net9.0, args: "-f net9.0", web: true }
+          - { template: vitreous-blazor, name: net10.0, args: "-f net10.0", web: true }
+          - { template: vitreous-blazor, name: net11.0, args: "-f net11.0", web: true }
+          - { template: vitreous-grpc, name: net8.0, args: "-f net8.0", grpc: true }
+          - { template: vitreous-grpc, name: net9.0, args: "-f net9.0", grpc: true }
+          - { template: vitreous-grpc, name: net10.0, args: "-f net10.0", grpc: true, items: true }
+          - { template: vitreous-grpc, name: net11.0, args: "-f net11.0", grpc: true }
           - { template: vitreous-clean, name: net8.0, args: "-f net8.0", host: Api, items: true }
           - { template: vitreous-clean, name: net9.0, args: "-f net9.0", host: Api }
           - { template: vitreous-clean, name: net10.0, args: "-f net10.0", host: Api, items: true }
@@ -166,6 +174,10 @@ jobs:
           - { template: vitreous-clean, name: mvc net10.0, args: "--host mvc -f net10.0", host: Mvc, web: true }
           - { template: vitreous-clean, name: razor net8.0, args: "--host razor -f net8.0", host: Web, web: true }
           - { template: vitreous-clean, name: razor net10.0, args: "--host razor -f net10.0", host: Web, web: true, items: true }
+          - { template: vitreous-clean, name: blazor net8.0, args: "--host blazor -f net8.0", host: Blazor, web: true }
+          - { template: vitreous-clean, name: blazor net10.0, args: "--host blazor -f net10.0", host: Blazor, web: true, items: true }
+          - { template: vitreous-clean, name: grpc net8.0, args: "--host grpc -f net8.0", host: Grpc, grpc: true }
+          - { template: vitreous-clean, name: grpc net10.0, args: "--host grpc -f net10.0", host: Grpc, grpc: true, items: true }
           # Options, on net10.0 (the default)
           - { template: vitreous-api, name: options off, args: "--validation false --devui false", project: My-Shop.Api, items: true }
           - { template: vitreous-api, name: no tests, args: "--tests false" }
@@ -184,6 +196,12 @@ jobs:
           - { template: vitreous-mvc, name: caching redis, args: "--caching redis" }
           - { template: vitreous-razor, name: options off, args: "--validation false --devui false", project: My-Shop.Web, items: true }
           - { template: vitreous-razor, name: caching memory, args: "--caching memory" }
+          - { template: vitreous-blazor, name: options off, args: "--validation false --devui false", project: My-Shop.Web, web: true, items: true }
+          - { template: vitreous-blazor, name: no tests, args: "--tests false" }
+          - { template: vitreous-blazor, name: caching redis, args: "--caching redis" }
+          - { template: vitreous-grpc, name: options off, args: "--validation false", project: My-Shop.Api, grpc: true, items: true }
+          - { template: vitreous-grpc, name: no tests, args: "--tests false" }
+          - { template: vitreous-grpc, name: caching redis, args: "--caching redis", grpc: true }
           - { template: vitreous-clean, name: options off, args: "--validation false --devui false", host: Api, project: My-Shop, items: true }
           - { template: vitreous-clean, name: no tests, args: "--tests false", host: Api }
           - { template: vitreous-clean, name: caching memory, args: "--caching memory", host: Api }
@@ -192,6 +210,8 @@ jobs:
           - { template: vitreous-clean, name: worker caching redis, args: "--host worker --caching redis", host: Worker }
           - { template: vitreous-clean, name: mvc options off, args: "--host mvc --validation false --devui false", host: Mvc, project: My-Shop }
           - { template: vitreous-clean, name: razor caching redis, args: "--host razor --caching redis", host: Web }
+          - { template: vitreous-clean, name: blazor options off, args: "--host blazor --validation false --devui false", host: Blazor, project: My-Shop, web: true }
+          - { template: vitreous-clean, name: grpc options off, args: "--host grpc --validation false", host: Grpc, project: My-Shop, grpc: true }
 
     env:
       PROJECT: ${{ matrix.project || 'Probe' }}
@@ -382,12 +402,59 @@ jobs:
           }
           status() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
 
-          css=$(curl -sf $base/ | grep -o 'href="/css/site[^"]*"' | cut -d '"' -f 2)
+          # Razor writes /css/site.css; Blazor writes css/site.css, under <base href="/">.
+          css=/$(curl -sf $base/ | grep -o 'href="/\?css/site[^"]*"' | cut -d '"' -f 2 | sed 's|^/||')
           check "home page" 200 "$(status $base/)"
           check "stylesheet" 1 "$(curl -sf "$base$css" | grep -c '^body {')"
           check "unknown address" 404 "$(status $base/nowhere)"
           check "error page" 1 "$(curl -s $base/nowhere | grep -c 'There is no page at this address.')"
           check "antiforgery" 400 "$(status -X POST $base/ -d x=1)"
+          if [ "${{ matrix.template }}" = vitreous-blazor ] || [ "${{ matrix.host }}" = Blazor ]; then
+            check "blazor script" 200 "$(status $base/_framework/blazor.web.js)"
+          fi
+
+      # The tests call the service in memory. This runs the built app the way dotnet run does, over
+      # HTTP/2 without TLS, and calls it with grpcurl through server reflection (Development only).
+      - name: Run the gRPC service
+        if: matrix.grpc
+        working-directory: ${{ runner.temp }}/${{ env.PROJECT }}
+        run: |
+          name=$PROJECT${{ matrix.host && format('.{0}', matrix.host) || '' }}
+          dll=$PWD/$(find "src/$name/bin" -name "$name.dll" | head -1)
+          address=127.0.0.1:5080
+          (cd "src/$name" && ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://$address exec dotnet "$dll") > app.log 2>&1 &
+          docker pull -q fullstorydev/grpcurl:v1.9.3 > /dev/null
+          for _ in $(seq 100); do curl -sf --http2-prior-knowledge http://$address/ > /dev/null && break; sleep 0.1; done
+
+          check() { # name expected actual
+            if [ "$2" != "$3" ]; then
+              echo "::error::$1: expected '$2', got '$3'"; cat app.log; exit 1
+            fi
+            echo "ok   $1"
+          }
+          # grpcurl exits with 64 + the gRPC status code: 67 InvalidArgument, 69 NotFound, 73 FailedPrecondition.
+          call() { docker run --rm --network host fullstorydev/grpcurl:v1.9.3 -plaintext -d "$2" "$address" "$1"; }
+          code() { call "$@" > /dev/null 2>&1 && echo 0 || echo $?; }
+
+          if [ -z "${{ matrix.host }}" ]; then
+            id=$(call todos.TodoService/CreateTodo '{"title":"ship it"}' | jq -r .id)
+            check "get" '"ship it"' "$(call todos.TodoService/GetTodo "{\"id\":\"$id\"}" | jq .title)"
+            check "complete" 0 "$(code todos.TodoService/CompleteTodo "{\"id\":\"$id\"}")"
+            check "done" true "$(call todos.TodoService/GetTodo "{\"id\":\"$id\"}" | jq .done)"
+            check "stream" '["ship it"]' "$(call todos.TodoService/ListTodos '{}' | jq -sc 'map(.title)')"
+            check "blank title" 67 "$(code todos.TodoService/CreateTodo '{"title":" "}')"
+            check "malformed id" 67 "$(code todos.TodoService/GetTodo '{"id":"42"}')"
+            check "not found" 69 "$(code todos.TodoService/GetTodo '{"id":"00000000-0000-0000-0000-000000000000"}')"
+          else
+            id=$(call orders.OrderService/PlaceOrder '{"customerEmail":"ada@example.com","currency":"EUR","lines":[{"product":"Keyboard","quantity":2,"unitPrice":"49.90"}]}' | jq -r .id)
+            check "get" '"99.80"' "$(call orders.OrderService/GetOrder "{\"id\":\"$id\"}" | jq .total)"
+            check "ship" 0 "$(code orders.OrderService/ShipOrder "{\"id\":\"$id\"}")"
+            check "ships once" 73 "$(code orders.OrderService/ShipOrder "{\"id\":\"$id\"}")"
+            check "stream" '["Shipped"]' "$(call orders.OrderService/ListOrders '{}' | jq -sc 'map(.status)')"
+            check "no lines" 67 "$(code orders.OrderService/PlaceOrder '{}')"
+            check "not found" 69 "$(code orders.OrderService/GetOrder '{"id":"00000000-0000-0000-0000-000000000000"}')"
+            check "domain events" 2 "$(grep -c 'Email to ada@example.com' app.log)"
+          fi
 
       # Item templates, in a new folder of the project. The namespace must follow the folder, and
       # the project must still build and pass its tests (clean: the dependency rule too).

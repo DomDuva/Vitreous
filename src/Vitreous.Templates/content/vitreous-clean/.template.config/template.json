@@ -5,7 +5,7 @@
   "identity": "Vitreous.Templates.Clean",
   "groupIdentity": "Vitreous.Templates.Clean",
   "name": "Vitreous Clean Architecture solution",
-  "description": "A layered solution built with Vitreous: Domain, Application and Infrastructure, with a minimal API, an MVC or Razor Pages app, a console app or a worker on top. The order aggregate, its domain events and an architecture test show the rules at work.",
+  "description": "A layered solution built with Vitreous: Domain, Application and Infrastructure, with a minimal API, an MVC, Razor Pages or Blazor app, a gRPC service, a console app or a worker on top. The order aggregate, its domain events and an architecture test show the rules at work.",
   "shortName": "vitreous-clean",
   "tags": {
     "language": "C#",
@@ -55,6 +55,8 @@
         { "choice": "api", "description": "ASP.NET Core minimal API" },
         { "choice": "mvc", "description": "ASP.NET Core MVC: controllers and views" },
         { "choice": "razor", "description": "ASP.NET Core Razor Pages" },
+        { "choice": "blazor", "description": "Blazor Web App with interactive server rendering" },
+        { "choice": "grpc", "description": "ASP.NET Core gRPC service" },
         { "choice": "console", "description": "Command-line app on the .NET Generic Host" },
         { "choice": "worker", "description": "Background service that polls on a timer" }
       ],
@@ -70,7 +72,7 @@
     "devui": {
       "type": "parameter",
       "datatype": "bool",
-      "description": "Add the Vitreous developer UI at /vitreous (Development only). Only with --host api, mvc or razor.",
+      "description": "Add the Vitreous developer UI at /vitreous (Development only). Only with --host api, mvc, razor or blazor.",
       "defaultValue": "true"
     },
     "caching": {
@@ -106,7 +108,9 @@
     "HostApi": { "type": "computed", "value": "(host == api)" },
     "HostMvc": { "type": "computed", "value": "(host == mvc)" },
     "HostRazor": { "type": "computed", "value": "(host == razor)" },
-    "HostWeb": { "type": "computed", "value": "(HostApi || HostMvc || HostRazor)" },
+    "HostBlazor": { "type": "computed", "value": "(host == blazor)" },
+    "HostGrpc": { "type": "computed", "value": "(host == grpc)" },
+    "HostWeb": { "type": "computed", "value": "(HostApi || HostMvc || HostRazor || HostBlazor || HostGrpc)" },
     "HostConsole": { "type": "computed", "value": "(host == console)" },
     "HostWorker": { "type": "computed", "value": "(host == worker)" },
     "HostProject": {
@@ -118,6 +122,8 @@
           { "condition": "(HostApi)", "value": "Api" },
           { "condition": "(HostMvc)", "value": "Mvc" },
           { "condition": "(HostRazor)", "value": "Web" },
+          { "condition": "(HostBlazor)", "value": "Blazor" },
+          { "condition": "(HostGrpc)", "value": "Grpc" },
           { "condition": "(HostConsole)", "value": "Cli" },
           { "condition": "(HostWorker)", "value": "Worker" }
         ]
@@ -125,11 +131,13 @@
       "replaces": "HOSTPROJECT"
     },
     "UseValidation": { "type": "computed", "value": "(validation)" },
-    "UseDevUI": { "type": "computed", "value": "(devui && HostWeb)" },
+    "UseDevUI": { "type": "computed", "value": "(devui && HostWeb && !HostGrpc)" },
     "UseOpenApi": { "type": "computed", "value": "(HostApi)" },
     "UseHost": { "type": "computed", "value": "(!HostWeb)" },
     "UseFakeTime": { "type": "computed", "value": "(HostWorker)" },
     "UseEfCore": { "type": "computed", "value": "(true)" },
+    "UseGrpc": { "type": "computed", "value": "(HostGrpc)" },
+    "UseBunit": { "type": "computed", "value": "(HostBlazor)" },
     "UseCaching": { "type": "computed", "value": "(caching != none)" },
     "Net8": { "type": "computed", "value": "(Framework == net8.0)" }
   },
@@ -140,6 +148,8 @@
         { "condition": "(!HostApi)", "exclude": [ "src/VitreousClean.1.Api/**", "tests/VitreousClean.1.Api.Tests/**" ] },
         { "condition": "(!HostMvc)", "exclude": [ "src/VitreousClean.1.Mvc/**", "tests/VitreousClean.1.Mvc.Tests/**" ] },
         { "condition": "(!HostRazor)", "exclude": [ "src/VitreousClean.1.Web/**", "tests/VitreousClean.1.Web.Tests/**" ] },
+        { "condition": "(!HostBlazor)", "exclude": [ "src/VitreousClean.1.Blazor/**", "tests/VitreousClean.1.Blazor.Tests/**" ] },
+        { "condition": "(!HostGrpc)", "exclude": [ "src/VitreousClean.1.Grpc/**", "tests/VitreousClean.1.Grpc.Tests/**" ] },
         { "condition": "(!HostConsole)", "exclude": [ "src/VitreousClean.1.Cli/**", "tests/VitreousClean.1.Cli.Tests/**" ] },
         { "condition": "(!HostWorker)", "exclude": [ "src/VitreousClean.1.Worker/**", "tests/VitreousClean.1.Worker.Tests/**" ] },
         { "condition": "(Net8)", "exclude": [ "VitreousClean.1.slnx" ] },
@@ -187,6 +197,8 @@
     { "condition": "(HostApi)", "path": "src/VitreousClean.1.Api/VitreousClean.1.Api.csproj" },
     { "condition": "(HostMvc)", "path": "src/VitreousClean.1.Mvc/VitreousClean.1.Mvc.csproj" },
     { "condition": "(HostRazor)", "path": "src/VitreousClean.1.Web/VitreousClean.1.Web.csproj" },
+    { "condition": "(HostBlazor)", "path": "src/VitreousClean.1.Blazor/VitreousClean.1.Blazor.csproj" },
+    { "condition": "(HostGrpc)", "path": "src/VitreousClean.1.Grpc/VitreousClean.1.Grpc.csproj" },
     { "condition": "(HostConsole)", "path": "src/VitreousClean.1.Cli/VitreousClean.1.Cli.csproj" },
     { "condition": "(HostWorker)", "path": "src/VitreousClean.1.Worker/VitreousClean.1.Worker.csproj" },
     { "condition": "(tests)", "path": "tests/VitreousClean.1.Domain.Tests/VitreousClean.1.Domain.Tests.csproj" },
@@ -195,6 +207,8 @@
     { "condition": "(tests && HostApi)", "path": "tests/VitreousClean.1.Api.Tests/VitreousClean.1.Api.Tests.csproj" },
     { "condition": "(tests && HostMvc)", "path": "tests/VitreousClean.1.Mvc.Tests/VitreousClean.1.Mvc.Tests.csproj" },
     { "condition": "(tests && HostRazor)", "path": "tests/VitreousClean.1.Web.Tests/VitreousClean.1.Web.Tests.csproj" },
+    { "condition": "(tests && HostBlazor)", "path": "tests/VitreousClean.1.Blazor.Tests/VitreousClean.1.Blazor.Tests.csproj" },
+    { "condition": "(tests && HostGrpc)", "path": "tests/VitreousClean.1.Grpc.Tests/VitreousClean.1.Grpc.Tests.csproj" },
     { "condition": "(tests && HostConsole)", "path": "tests/VitreousClean.1.Cli.Tests/VitreousClean.1.Cli.Tests.csproj" },
     { "condition": "(tests && HostWorker)", "path": "tests/VitreousClean.1.Worker.Tests/VitreousClean.1.Worker.Tests.csproj" }
   ],

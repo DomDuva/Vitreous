@@ -1,0 +1,75 @@
+@page "/"
+@page "/orders"
+@using VitreousClean._1.Domain.Orders
+@inject ScopedSender Sender
+
+@* No @rendermode: a static page. It is rendered once per request, like a Razor Page, and needs
+   no circuit because it only shows links. A new use case in Application adds a page, or a button
+   on one, in Components/Pages/Orders. *@
+@if (_error is not null)
+{
+    <ErrorView Error="_error" />
+}
+else
+{
+    <PageTitle>Orders · VitreousClean.1</PageTitle>
+
+    <div class="heading">
+        <h1>Orders</h1>
+        <a class="button" href="/orders/place">Place an order</a>
+    </div>
+
+    <nav class="filters" aria-label="Filter by status">
+        <a href="/" aria-current="@(_status is null ? "page" : null)">All</a>
+        @foreach (var value in Enum.GetValues<OrderStatus>())
+        {
+            <a href="/?status=@value" aria-current="@(_status == value ? "page" : null)">@value</a>
+        }
+    </nav>
+
+    @if (_orders.Count == 0)
+    {
+        <p class="muted">No orders yet.</p>
+    }
+    else
+    {
+        <ul class="list">
+            @foreach (var order in _orders)
+            {
+                <li>
+                    <a href="/orders/@order.Id">@order.CustomerEmail</a>
+                    <span class="muted">@order.PlacedAt.ToString("d")</span>
+                    <span>@($"{order.Total:0.00} {order.Currency}")</span>
+                    <span class="badge @(order.Status == "Shipped" ? "done" : null)">@order.Status</span>
+                </li>
+            }
+        </ul>
+    }
+}
+
+@code {
+    // ?status=Placed. A query string parameter can't be an enum, so it is parsed here.
+    [SupplyParameterFromQuery]
+    public string? Status { get; set; }
+
+    private OrderStatus? _status;
+    private List<OrderDto> _orders = [];
+    private Error? _error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _status = Enum.TryParse<OrderStatus>(Status, ignoreCase: true, out var status) ? status : null;
+
+        var stream = await Sender.CreateStream(new ListOrdersQuery(_status));
+        if (stream.IsFailure)
+        {
+            _error = stream.Error;
+            return;
+        }
+
+        // A page renders the whole list, so read the stream to the end first.
+        _orders = [];
+        await foreach (var order in stream.Value)
+            _orders.Add(order);
+    }
+}

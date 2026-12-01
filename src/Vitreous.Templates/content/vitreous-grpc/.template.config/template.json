@@ -1,0 +1,147 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "DomDuva",
+  "classifications": [ "Web", "gRPC", "Vitreous", "CQRS" ],
+  "identity": "Vitreous.Templates.Grpc",
+  "groupIdentity": "Vitreous.Templates.Grpc",
+  "name": "Vitreous ASP.NET Core gRPC service",
+  "description": "An ASP.NET Core gRPC service built with Vitreous, organized in vertical slices: each feature keeps its messages, handlers and service in one folder. A stream query is a server-streaming call, and errors use the gRPC rich error model.",
+  "shortName": "vitreous-grpc",
+  "tags": {
+    "language": "C#",
+    "type": "project"
+  },
+  "sourceName": "VitreousGrpc.1",
+  "preferNameDirectory": true,
+  "guids": [
+    "C5E81B47-2D6A-4F93-B0C8-7A1D4E6F3B01",
+    "C5E81B47-2D6A-4F93-B0C8-7A1D4E6F3B02",
+    "C5E81B47-2D6A-4F93-B0C8-7A1D4E6F3B03",
+    "C5E81B47-2D6A-4F93-B0C8-7A1D4E6F3B04"
+  ],
+  "symbols": {
+    "Framework": {
+      "type": "parameter",
+      "description": "The target framework for the projects.",
+      "datatype": "choice",
+      "choices": [
+        { "choice": "net8.0", "description": "Target .NET 8" },
+        { "choice": "net9.0", "description": "Target .NET 9" },
+        { "choice": "net10.0", "description": "Target .NET 10 (LTS)" },
+        { "choice": "net11.0", "description": "Target .NET 11" }
+      ],
+      "enableQuotelessLiterals": true,
+      "replaces": "net10.0",
+      "defaultValue": "net10.0"
+    },
+    "vitreousVersion": {
+      "type": "parameter",
+      "datatype": "text",
+      "description": "The version of the Vitreous packages to reference. Defaults to the version these templates shipped with.",
+      "replaces": "VITREOUS_VERSION",
+      "defaultValue": "VITREOUS_PACKAGE_VERSION"
+    },
+    "validation": {
+      "type": "parameter",
+      "datatype": "bool",
+      "description": "Validate commands and queries with Vitreous.FluentValidation.",
+      "defaultValue": "true"
+    },
+    "caching": {
+      "type": "parameter",
+      "datatype": "choice",
+      "description": "Cache query results with Vitreous.Caching.",
+      "choices": [
+        { "choice": "none", "description": "No caching" },
+        { "choice": "memory", "description": "In-process cache (IDistributedCache in memory)" },
+        { "choice": "redis", "description": "Redis, with a compose.yaml to run it locally" }
+      ],
+      "enableQuotelessLiterals": true,
+      "defaultValue": "none"
+    },
+    "tests": {
+      "type": "parameter",
+      "datatype": "bool",
+      "description": "Add an xUnit test project with service and handler tests.",
+      "defaultValue": "true"
+    },
+    "skipRestore": {
+      "type": "parameter",
+      "datatype": "bool",
+      "description": "Skip the automatic restore of the projects on create.",
+      "defaultValue": "false"
+    },
+    "HttpPort": {
+      "type": "generated",
+      "generator": "port",
+      "parameters": { "low": 5000, "high": 5300 },
+      "replaces": "5080"
+    },
+    "UseValidation": { "type": "computed", "value": "(validation)" },
+    "UseDevUI": { "type": "computed", "value": "(false)" },
+    "UseOpenApi": { "type": "computed", "value": "(false)" },
+    "UseHost": { "type": "computed", "value": "(false)" },
+    "UseFakeTime": { "type": "computed", "value": "(false)" },
+    "UseEfCore": { "type": "computed", "value": "(false)" },
+    "UseGrpc": { "type": "computed", "value": "(true)" },
+    "UseBunit": { "type": "computed", "value": "(false)" },
+    "UseCaching": { "type": "computed", "value": "(caching != none)" },
+    "Net8": { "type": "computed", "value": "(Framework == net8.0)" }
+  },
+  "sources": [
+    {
+      "modifiers": [
+        { "condition": "(!tests)", "exclude": [ "tests/**" ] },
+        { "condition": "(Net8)", "exclude": [ "VitreousGrpc.1.slnx" ] },
+        { "condition": "(!Net8)", "exclude": [ "VitreousGrpc.1.sln" ] },
+        { "condition": "(caching != redis)", "exclude": [ "compose.yaml" ] }
+      ]
+    }
+  ],
+  "SpecialCustomOperations": {
+    "**/*.md": {
+      "operations": [
+        {
+          "type": "conditional",
+          "configuration": {
+            "actionableIf": [ "<!--#if" ],
+            "actionableElse": [ "<!--#else" ],
+            "actionableElseif": [ "<!--#elseif" ],
+            "endif": [ "<!--#endif" ],
+            "trim": true,
+            "wholeLine": true
+          }
+        }
+      ]
+    },
+    "**/*.slnx": {
+      "operations": [
+        {
+          "type": "conditional",
+          "configuration": {
+            "actionableIf": [ "<!--#if" ],
+            "actionableElse": [ "<!--#else" ],
+            "actionableElseif": [ "<!--#elseif" ],
+            "endif": [ "<!--#endif" ],
+            "trim": true,
+            "wholeLine": true
+          }
+        }
+      ]
+    }
+  },
+  "primaryOutputs": [
+    { "path": "src/VitreousGrpc.1/VitreousGrpc.1.csproj" },
+    { "condition": "(tests)", "path": "tests/VitreousGrpc.1.Tests/VitreousGrpc.1.Tests.csproj" }
+  ],
+  "postActions": [
+    {
+      "id": "restore",
+      "condition": "(!skipRestore)",
+      "description": "Restore NuGet packages required by these projects.",
+      "manualInstructions": [ { "text": "Run 'dotnet restore'" } ],
+      "actionId": "210D431B-A78B-4D2F-B762-4ED3E3EA9025",
+      "continueOnError": true
+    }
+  ]
+}

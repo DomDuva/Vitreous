@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <!-- Both: Grpc.Tools generates the client as well as the service base class, so the tests call
+         the service through the same client a .NET app would use. -->
+    <Protobuf Include="Protos/orders.proto" GrpcServices="Both" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      Generates AddVitreousHandlers() and the dispatcher at compile time. It is installed on the
+      host only: besides this project's own source, it reads every referenced project that
+      references Vitreous, so it finds the handlers in Application and Infrastructure. Build-time
+      only, so PrivateAssets keeps it out of projects that reference this one (the tests).
+    -->
+    <PackageReference Include="Vitreous.SourceGeneration" PrivateAssets="all" />
+    <PackageReference Include="Vitreous" />
+    <PackageReference Include="Grpc.AspNetCore" />
+    <PackageReference Include="Grpc.AspNetCore.Server.Reflection" />
+    <!-- The gRPC rich error model: validation failures travel as field violations. -->
+    <PackageReference Include="Grpc.StatusProto" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../VitreousClean.1.Infrastructure/VitreousClean.1.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

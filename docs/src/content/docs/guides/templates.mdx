@@ -25,12 +25,14 @@ dotnet run --project src/Shop
 | [`vitreous-api`](#vitreous-api) | An ASP.NET Core minimal API |
 | [`vitreous-mvc`](#vitreous-mvc-and-vitreous-razor) | An ASP.NET Core MVC app: controllers and views |
 | [`vitreous-razor`](#vitreous-mvc-and-vitreous-razor) | An ASP.NET Core Razor Pages app |
+| [`vitreous-blazor`](#vitreous-blazor) | A Blazor Web App with interactive server rendering |
+| [`vitreous-grpc`](#vitreous-grpc) | An ASP.NET Core gRPC service |
 | [`vitreous-console`](#vitreous-console) | A command-line app on the .NET Generic Host |
 | [`vitreous-worker`](#vitreous-worker) | A background service that polls on a timer |
 | [`vitreous-clean`](#vitreous-clean) | A layered solution: Domain, Application, Infrastructure and one of the hosts above |
 | [`vitreous-command`, `-query`, `-notification`, `-behavior`](#item-templates) | A message and its handler, or a pipeline behavior, in an existing project |
 
-The single-project templates are organized in **vertical slices**: each feature keeps its command or query, validator, handler and entry point together, so you read, change or delete a feature in one place. In the API, the console app and the worker, that is one file with the endpoint or the verb on the command line. In the web apps, it is one folder with the controller and views, or the pages. `vitreous-clean` is organized in **layers**, so the business rules can't depend on the database or the app around them. Start with slices unless you have business rules worth protecting: one project is less to navigate, and Vitreous works the same in both.
+The single-project templates are organized in **vertical slices**: each feature keeps its command or query, validator, handler and entry point together, so you read, change or delete a feature in one place. In the API, the console app and the worker, that is one file with the endpoint or the verb on the command line. In the web apps and the gRPC service, it is one folder with the controller and views, the pages, the components or the service. `vitreous-clean` is organized in **layers**, so the business rules can't depend on the database or the app around them. Start with slices unless you have business rules worth protecting: one project is less to navigate, and Vitreous works the same in both.
 
 Each generated project has a `README.md` that explains its layout, how to run and test it, and where the next feature goes.
 
@@ -116,6 +118,78 @@ public async Task<IActionResult> Create(CreateTodoCommand command, CancellationT
 - **Static files.** `MapStaticAssets()` from .NET 9 on, which compresses and fingerprints them, and `UseStaticFiles()` on `net8.0`.
 
 `ListTodos` returns a list rather than a stream: a page renders the whole list at once.
+
+## `vitreous-blazor`
+
+A Blazor Web App with the same todos, rendered on the server. The list is a static page, like a Razor Page. The create form and a todo's "Mark as done" button are interactive (`@rendermode InteractiveServer`): after the first HTML, the page connects to the server over a WebSocket, the circuit, and runs its event handlers there, without a page load. WebAssembly and Auto render modes aren't part of the template, because the handlers run on the server.
+
+```sh
+dotnet new vitreous-blazor -n Shop.Web
+cd Shop.Web
+dotnet run --project src/Shop.Web
+```
+
+```text
+src/Shop.Web/
+  Program.cs                  registration, and the interactive server render mode
+  Common/
+    ScopedSender.cs           an ISender that sends each message in a DI scope of its own
+    ValidationMessageStoreExtensions.cs   AddErrors(): a validation error → the EditForm's messages
+  Components/
+    App.razor, Routes.razor   the HTML page and the router
+    ErrorView.razor           any other error, with the status code Error.Code maps to
+    Pages/Error.razor         the page for exceptions and unknown addresses
+  Features/Todos/
+    CreateTodo.cs, GetTodo.cs, ListTodos.cs, CompleteTodo.cs, TodoCompleted.cs, TodoStore.cs
+    Index.razor               the list (static)
+    Create.razor, Details.razor   the form and the todo (interactive)
+tests/Shop.Web.Tests/         component tests (bUnit), page tests (WebApplicationFactory) and handler tests
+```
+
+- **Components send through `ScopedSender`.** A circuit lasts as long as the browser tab, and so does its DI scope. An `ISender` injected into an interactive component would resolve the handlers once for the whole tab, and share one `DbContext` between every click of it, two at once on a double click. `ScopedSender` implements `ISender` and sends each message in a new scope, the way each HTTP request gets one. `OwningComponentBase` would give each component a scope, which still lives as long as the page is open.
+- **A validation error goes back on the `EditForm`.** The form edits a class of its own, because `@bind` needs properties it can set and a command is immutable. On failure, `messages.AddErrors(error, model)` adds the messages per property to a `ValidationMessageStore`, so the `ValidationSummary` lists them and the fields they name are outlined. There is no `DataAnnotationsValidator`: Vitreous validates the command when it is sent.
+- **Any other error shows `<ErrorView>`.** It picks the status code from `Error.Code` and, while the server renders the first HTML, sets it on the response: an unknown todo is a 404. From .NET 10 on, Blazor replaces a page's own 404 with the status code page, so `ErrorView` passes its message along to the error page in `HttpContext.Items`.
+- **Prerendering.** An interactive page is rendered twice: once for the first HTML, and again when the circuit connects. Its query runs both times.
+- **Version differences.** The template uses `UseStaticFiles()` and plain URLs on `net8.0`, and `MapStaticAssets()` with fingerprinted `@Assets[...]` URLs from .NET 9 on. From .NET 10 on, the status code page gets a scope of its own (`createScopeForStatusCodePages`). blazor.web.js shows its own dialog while it reconnects on every version.
+- **Tests.** The component tests render the interactive pages with [bUnit](https://bunit.dev), then type, click and submit. Their services come from the app itself, through `WebApplicationFactory`, so the messages go through the real dispatcher, behaviors and handlers.
+
+## `vitreous-grpc`
+
+An ASP.NET Core gRPC service with the same todos. `Protos/todos.proto` is the contract, and `TodoGrpcService` turns each call into a message and its `Result` into a reply. A gRPC call has a DI scope of its own, like an HTTP request, so the service injects `ISender` directly.
+
+```sh
+dotnet new vitreous-grpc -n Shop.Api
+cd Shop.Api
+dotnet run --project src/Shop.Api
+grpcurl -plaintext -d '{"title":"Ship it"}' localhost:5080 todos.TodoService/CreateTodo
+```
+
+```text
+src/Shop.Api/
+  Program.cs                  registration, and server reflection in Development
+  Protos/todos.proto          the service and its messages
+  Common/
+    RpcErrorExtensions.cs     ToRpcException(): Error.Code → gRPC status, failures → field violations
+    RpcInput.cs               reads ids that protobuf carries as text
+  Features/Todos/
+    CreateTodo.cs, GetTodo.cs, ListTodos.cs, CompleteTodo.cs, TodoCompleted.cs, TodoStore.cs
+    TodoGrpcService.cs        the service
+tests/Shop.Api.Tests/         service tests (a gRPC client on WebApplicationFactory) and handler tests
+```
+
+```csharp
+public override async Task<Todo> GetTodo(GetTodoRequest request, ServerCallContext context)
+{
+    var todo = await sender.Send(new GetTodoQuery(RpcInput.ParseId(request.Id)), context.CancellationToken);
+    return todo.IsSuccess ? ToMessage(todo.Value) : throw todo.Error.ToRpcException();
+}
+```
+
+- **Stream queries are server-streaming calls.** `ListTodos` is an `IStreamQuery`, and the service writes each todo to the response stream as it is read.
+- **Errors use the gRPC rich error model.** `ToRpcException()` maps `VALIDATION` to `InvalidArgument`, `NOT_FOUND` to `NotFound`, `UNAUTHORIZED` to `Unauthenticated`, `CONFLICT` to `FailedPrecondition` and anything else to `Internal`. A validation error's failures become `google.rpc.BadRequest` field violations in the `grpc-status-details-bin` trailer, which a .NET client reads with `exception.GetRpcStatus()?.GetDetail<BadRequest>()`. A malformed id is an `InvalidArgument` on its field too.
+- **HTTP/2 without TLS.** `appsettings.json` sets Kestrel to HTTP/2 only, which it then serves without TLS. In Development the service answers server reflection, so grpcurl and Postman can call it without the `.proto`.
+- **No developer UI.** Browsers can't reach an HTTP/2-only endpoint without TLS, so there is no `--devui`. To add it, give Kestrel a second endpoint with `Http1`.
+- **The client is generated too.** The `.proto` is compiled with `GrpcServices="Both"`, so the tests call the service through the same client a .NET app would use.
 
 ## `vitreous-console`
 
@@ -231,6 +305,8 @@ Shop/
 | `api` (default) | `Shop.Api` | Minimal API endpoints, OpenAPI + Scalar, and the developer UI in Development |
 | `mvc` | `Shop.Mvc` | Controllers and views to list, place and ship orders, with the `ModelState` and error page mapping of [`vitreous-mvc`](#vitreous-mvc-and-vitreous-razor). The usual `Controllers/` and `Views/` folders: the layers, not the features, organize this solution. |
 | `razor` | `Shop.Web` | The same with Razor Pages, in `Pages/` |
+| `blazor` | `Shop.Blazor` | The same as Razor components in `Components/Pages/`: a static list, and interactive place and ship pages that send through the `ScopedSender` of [`vitreous-blazor`](#vitreous-blazor), so every message gets a `DbContext` of its own |
+| `grpc` | `Shop.Grpc` | An `OrderService` in `Protos/orders.proto` to place, get, ship and stream orders, with the error mapping of [`vitreous-grpc`](#vitreous-grpc). Amounts travel as text, such as `"49.90"`: protobuf has no decimal type. |
 | `console` | `Shop.Cli` | `place`, `list`, `show` and `ship` verbs, with the exit codes of [`vitreous-console`](#vitreous-console). Named `Cli` because code in a `Shop.Console` namespace couldn't call `Console.WriteLine`. |
 | `worker` | `Shop.Worker` | Ships the placed orders on a timer, with a scope per unit of work as in [`vitreous-worker`](#vitreous-worker) |
 
@@ -241,10 +317,10 @@ The orders are in a SQLite file that the app creates on its first run with `Ensu
 | Option | Templates | Values | Default | What it does |
 |---|---|---|---|---|
 | `-f`, `--framework` | all | `net8.0` `net9.0` `net10.0` `net11.0` | `net10.0` | The target framework. Package versions follow it, e.g. `Microsoft.Extensions.Hosting` 9.x on `net9.0`. On `net8.0`, the solution is a `.sln` because the .NET 8 SDK can't read `.slnx`, and in the API templates Swashbuckle generates the OpenAPI document, because `AddOpenApi()` arrived in .NET 9. |
-| `--host` | `vitreous-clean` | `api` `mvc` `razor` `console` `worker` | `api` | The app on top of the layers. |
+| `--host` | `vitreous-clean` | `api` `mvc` `razor` `blazor` `grpc` `console` `worker` | `api` | The app on top of the layers. |
 | `--validation` | all | `true` `false` | `true` | Adds `Vitreous.FluentValidation` and a validator. |
 | `--caching` | all but `vitreous-console` | `none` `memory` `redis` | `none` | Caches a query (`GetTodoQuery`, `GetRecipientQuery` or `GetOrderQuery` becomes an `ICacheableQuery`). `memory` uses the in-memory `IDistributedCache`. `redis` uses `Vitreous.Caching.Redis`, reads the `Redis` connection string, and adds a `compose.yaml` that runs Redis locally. See [Caching](/Vitreous/guides/caching/). |
-| `--devui` | `vitreous-api`, `vitreous-mvc`, `vitreous-razor`, `vitreous-clean` with a web host | `true` `false` | `true` | Adds `Vitreous.DevUI`, which is on in Development only. |
+| `--devui` | `vitreous-api`, `vitreous-mvc`, `vitreous-razor`, `vitreous-blazor`, `vitreous-clean` with a web host other than `grpc` | `true` `false` | `true` | Adds `Vitreous.DevUI`, which is on in Development only. |
 | `--aot` | `vitreous-api` | `true` `false` | `false` | Publishes with Native AOT: `CreateSlimBuilder`, `PublishAot` and a source-generated `JsonSerializerContext` for every type an endpoint reads or writes. See [Native AOT](/Vitreous/guides/native-aot/). |
 | `--tests` | all | `true` `false` | `true` | Adds the xUnit test project, or projects. |
 | `--vitreous-version` | all | a version | the template pack's own | The version of the Vitreous packages to reference. |
@@ -260,7 +336,9 @@ dotnet new vitreous-api -n Shop --caching redis
 dotnet new vitreous-api -n Shop --aot --caching memory
 dotnet new vitreous-worker -n Shop.Jobs --caching redis
 dotnet new vitreous-razor -n Shop.Web --validation false
+dotnet new vitreous-blazor -n Shop.Web --caching memory
 dotnet new vitreous-clean -n Shop --host mvc --caching memory
+dotnet new vitreous-clean -n Shop --host grpc
 dotnet new vitreous-clean -n Shop --host console -f net9.0
 ```
 

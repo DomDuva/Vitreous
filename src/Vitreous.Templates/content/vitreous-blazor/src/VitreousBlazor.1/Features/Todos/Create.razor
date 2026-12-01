@@ -1,0 +1,71 @@
+@page "/todos/create"
+@rendermode InteractiveServer
+@inject ScopedSender Sender
+@inject NavigationManager Navigation
+
+@* Interactive: the form is submitted over the circuit, so the errors appear without a page load. *@
+@if (_error is not null)
+{
+    <ErrorView Error="_error" />
+}
+else
+{
+    <PageTitle>New todo · VitreousBlazor.1</PageTitle>
+
+    <h1>New todo</h1>
+
+    <EditForm EditContext="_form" OnSubmit="CreateAsync" class="form">
+        @* Lists what is wrong with the input. The fields it names are outlined as well. *@
+        <ValidationSummary />
+
+        <label for="title">Title</label>
+        <InputText id="title" @bind-Value="_input.Title" autofocus />
+
+        <div class="actions">
+            <button type="submit" disabled="@_sending">Create</button>
+            <a href="/">Cancel</a>
+        </div>
+    </EditForm>
+}
+
+@code {
+    // What the form edits. @bind needs a property it can set, and a command is immutable, so the
+    // form has a class of its own with the command's properties.
+    private readonly CreateTodoForm _input = new();
+    private EditContext _form = null!;
+    private ValidationMessageStore _messages = null!;
+    private Error? _error;
+    private bool _sending;
+
+    protected override void OnInitialized()
+    {
+        _form     = new EditContext(_input);
+        _messages = new ValidationMessageStore(_form);
+
+        // Editing a field clears its messages until the next submit.
+        _form.OnFieldChanged += (_, e) => _messages.Clear(e.FieldIdentifier);
+    }
+
+    // No DataAnnotationsValidator: Vitreous validates the command when it is sent, and
+    // AddErrors puts the failures on the form's fields.
+    private async Task CreateAsync()
+    {
+        _sending = true;
+        _messages.Clear();
+
+        var created = await Sender.Send(new CreateTodoCommand(_input.Title));
+        _sending = false;
+
+        if (created.IsSuccess)
+            Navigation.NavigateTo($"/todos/{created.Value.Id}");
+        else if (_messages.AddErrors(created.Error, _input))
+            _form.NotifyValidationStateChanged();
+        else
+            _error = created.Error;
+    }
+
+    private sealed class CreateTodoForm
+    {
+        public string Title { get; set; } = "";
+    }
+}

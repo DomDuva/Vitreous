@@ -6,6 +6,10 @@ An ASP.NET Core minimal API built with [Vitreous](https://domduva.github.io/Vitr
 An ASP.NET Core MVC app built with [Vitreous](https://domduva.github.io/Vitreous/), in the layers of Clean Architecture.
 <!--#elseif (HostRazor) -->
 An ASP.NET Core Razor Pages app built with [Vitreous](https://domduva.github.io/Vitreous/), in the layers of Clean Architecture.
+<!--#elseif (HostBlazor) -->
+A Blazor Web App with interactive server rendering, built with [Vitreous](https://domduva.github.io/Vitreous/), in the layers of Clean Architecture.
+<!--#elseif (HostGrpc) -->
+An ASP.NET Core gRPC service built with [Vitreous](https://domduva.github.io/Vitreous/), in the layers of Clean Architecture.
 <!--#elseif (HostConsole) -->
 A command-line app built with [Vitreous](https://domduva.github.io/Vitreous/), in the layers of Clean Architecture.
 <!--#else -->
@@ -30,6 +34,10 @@ The business rules are in the middle and know nothing about the database or the 
 | `src/VitreousClean.1.Mvc` | The host: controllers and views. `Common/` puts validation errors on the form (`ModelState`) and shows the other errors on an error page |
 <!--#elseif (HostRazor) -->
 | `src/VitreousClean.1.Web` | The host: Razor Pages. `Common/` puts validation errors on the form (`ModelState`) and shows the other errors on an error page |
+<!--#elseif (HostBlazor) -->
+| `src/VitreousClean.1.Blazor` | The host: Razor components in `Components/`. `Common/` sends each message in a scope of its own (`ScopedSender`) and puts validation errors on the `EditForm` |
+<!--#elseif (HostGrpc) -->
+| `src/VitreousClean.1.Grpc` | The host: `Protos/orders.proto`, the service that implements it, and `Common/`, which turns an `Error` into a gRPC status with the validation failures as field violations |
 <!--#elseif (HostConsole) -->
 | `src/VitreousClean.1.Cli` | The host: verbs, and the mapping from `Result` to exit codes |
 <!--#else -->
@@ -59,7 +67,7 @@ Then open `/scalar/v1` for the API reference and `/vitreous` for the developer U
 <!--#else -->
 Then open `/scalar/v1` for the API reference.
 <!--#endif -->
-<!--#elseif (HostMvc || HostRazor) -->
+<!--#elseif (HostMvc || HostRazor || HostBlazor) -->
 ```sh
 dotnet run --project src/VitreousClean.1.HOSTPROJECT
 ```
@@ -68,6 +76,24 @@ Place an order, then ship it. Shipping it a second time shows the conflict the d
 <!--#if (UseDevUI) -->
 `/vitreous` opens the developer UI, which shows a live trace of every command, query and domain event.
 <!--#endif -->
+<!--#if (HostBlazor) -->
+
+The list is a static page. Placing and shipping are interactive: they run on the server over the circuit, a WebSocket that lasts as long as the tab. So does the circuit's DI scope, which is why the components send through `ScopedSender`, which gives every message a scope, and a `DbContext`, of its own. An `ISender` injected into a component would share one `DbContext` between every click of the tab.
+<!--#endif -->
+<!--#elseif (HostGrpc) -->
+```sh
+dotnet run --project src/VitreousClean.1.Grpc
+```
+
+It speaks HTTP/2 without TLS (`"Protocols": "Http2"` in `appsettings.json`), and answers server reflection in Development, so [grpcurl](https://github.com/fullstorydev/grpcurl) and Postman can call it without the `.proto`:
+
+```sh
+grpcurl -plaintext -d '{"customerEmail":"ada@example.com","currency":"EUR","lines":[{"product":"Keyboard","quantity":2,"unitPrice":"49.90"}]}' localhost:5080 orders.OrderService/PlaceOrder
+grpcurl -plaintext -d '{}' localhost:5080 orders.OrderService/ListOrders
+grpcurl -plaintext -d '{"id":"<id>"}' localhost:5080 orders.OrderService/ShipOrder
+```
+
+Shipping an order a second time returns `FailedPrecondition`, the conflict the domain returns. Amounts travel as text, such as `"49.90"`: protobuf has no decimal type.
 <!--#elseif (HostConsole) -->
 ```sh
 dotnet run --project src/VitreousClean.1.Cli -- place ada@example.com Keyboard 2 49.90
@@ -133,6 +159,10 @@ dotnet test
 3. Send it from an action in `src/VitreousClean.1.Mvc/Controllers`. On failure, `ModelState.AddErrors()` puts a validation error back on the form, and `ToErrorView()` shows any other error.
 <!--#elseif (HostRazor) -->
 3. Send it from a page in `src/VitreousClean.1.Web/Pages`. On failure, `ModelState.AddErrors()` puts a validation error back on the form, and `ToErrorView()` shows any other error.
+<!--#elseif (HostBlazor) -->
+3. Send it through `ScopedSender` from a component in `src/VitreousClean.1.Blazor/Components/Pages`. On failure, `AddErrors()` puts a validation error on the `EditForm`, and `<ErrorView>` shows any other error.
+<!--#elseif (HostGrpc) -->
+3. Add its call to `Protos/orders.proto` in `src/VitreousClean.1.Grpc`, and override it in `Services/OrderGrpcService.cs`. On failure, `throw error.ToRpcException()` turns the `Error` into a gRPC status, with the validation failures as field violations.
 <!--#elseif (HostConsole) -->
 3. Add its verb to `OrderCli` in `src/VitreousClean.1.Cli`, and call `ToExitCode()` to turn the `Result` into an exit code.
 <!--#else -->
