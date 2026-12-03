@@ -1,6 +1,71 @@
-# Local Redis: docker compose up -d
+# The services the app needs on your machine. Start them with: docker compose up -d --wait
+# The app's connection strings (appsettings) point at these ports.
+#if (ServerDatabase)
+# The database is kept in a volume: docker compose down -v deletes it.
+#endif
 services:
+#if (DbPostgres)
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 2s
+      retries: 30
+#elif (DbSqlServer)
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: Dev_password1
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' -b -o /dev/null"]
+      interval: 2s
+      retries: 60
+#elif (DbMySql)
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: mysql
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      # Over TCP: while MySQL initializes, it listens on its socket only.
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-u", "root", "-pmysql"]
+      interval: 2s
+      retries: 60
+#endif
+#if (caching == "redis")
   redis:
     image: redis:7-alpine
     ports:
       - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      retries: 30
+#endif
+#if (DbPostgres)
+
+volumes:
+  postgres-data:
+#elif (DbSqlServer)
+
+volumes:
+  sqlserver-data:
+#elif (DbMySql)
+
+volumes:
+  mysql-data:
+#endif

@@ -4,6 +4,9 @@ using Vitreous.Abstractions;
 using Vitreous.Caching.Abstractions;
 #endif
 using VitreousApi._1.Common;
+#if (UseEfCore)
+using VitreousApi._1.Data;
+#endif
 
 namespace VitreousApi._1.Features.Todos;
 
@@ -19,12 +22,25 @@ public sealed record CompleteTodoCommand(Guid Id) : ICommand, IInvalidatesCache
 public sealed record CompleteTodoCommand(Guid Id) : ICommand;
 #endif
 
+#if (UseEfCore)
+public sealed class CompleteTodoHandler(AppDbContext db, IPublisher publisher) : ICommandHandler<CompleteTodoCommand>
+{
+    public async ValueTask<Result> Handle(CompleteTodoCommand command, CancellationToken ct = default)
+    {
+        var todo = await db.Todos.FindAsync([command.Id], ct);
+        if (todo is null)
+            return Error.NotFound($"Todo {command.Id} was not found.");
+
+        todo.Done = true;
+        await db.SaveChangesAsync(ct);
+#else
 public sealed class CompleteTodoHandler(TodoStore store, IPublisher publisher) : ICommandHandler<CompleteTodoCommand>
 {
     public async ValueTask<Result> Handle(CompleteTodoCommand command, CancellationToken ct = default)
     {
         if (!store.Complete(command.Id))
             return Error.NotFound($"Todo {command.Id} was not found.");
+#endif
 
         // Other features react to the change through a notification, without this handler
         // knowing who listens.

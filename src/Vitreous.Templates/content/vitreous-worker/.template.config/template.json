@@ -77,6 +77,11 @@
     "UseHost": { "type": "computed", "value": "(true)" },
     "UseFakeTime": { "type": "computed", "value": "(true)" },
     "UseEfCore": { "type": "computed", "value": "(false)" },
+    "DbSqlite": { "type": "computed", "value": "(false)" },
+    "DbPostgres": { "type": "computed", "value": "(false)" },
+    "DbSqlServer": { "type": "computed", "value": "(false)" },
+    "DbMySql": { "type": "computed", "value": "(false)" },
+    "ServerDatabase": { "type": "computed", "value": "(false)" },
     "UseGrpc": { "type": "computed", "value": "(false)" },
     "UseBunit": { "type": "computed", "value": "(false)" },
     "UseCaching": { "type": "computed", "value": "(caching != none)" },
@@ -85,6 +90,7 @@
   "sources": [
     {
       "modifiers": [
+        { "exclude": [ ".config/**" ] },
         { "condition": "(!tests)", "exclude": [ "tests/**" ] },
         { "condition": "(Net8)", "exclude": [ "VitreousWorker.1.slnx" ] },
         { "condition": "(!Net8)", "exclude": [ "VitreousWorker.1.sln" ] },

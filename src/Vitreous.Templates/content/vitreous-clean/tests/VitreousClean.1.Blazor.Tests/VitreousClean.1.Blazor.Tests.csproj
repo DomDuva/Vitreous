@@ -5,6 +5,23 @@
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
   </ItemGroup>
 
+<!--#if (ServerDatabase) -->
+  <ItemGroup>
+<!--#if (DbPostgres) -->
+    <PackageReference Include="Testcontainers.PostgreSql" />
+<!--#elseif (DbSqlServer) -->
+    <PackageReference Include="Testcontainers.MsSql" />
+<!--#elseif (DbMySql) -->
+    <PackageReference Include="Testcontainers.MySql" />
+<!--#endif -->
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The database server: one container for the test run, a database per test class. -->
+    <Compile Include="../Shared/DatabaseServer.cs" Link="DatabaseServer.cs" />
+  </ItemGroup>
+
+<!--#endif -->
   <ItemGroup>
     <ProjectReference Include="../../src/VitreousClean.1.Blazor/VitreousClean.1.Blazor.csproj" />
   </ItemGroup>

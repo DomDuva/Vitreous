@@ -36,7 +36,17 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, IPublis
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
 
+#if (DbSqlite)
     // SQLite has no DateTimeOffset type and can't order by one, so it is stored as a sortable number.
     protected override void ConfigureConventions(ModelConfigurationBuilder configuration) =>
         configuration.Properties<DateTimeOffset>().HaveConversion<DateTimeOffsetToBinaryConverter>();
+#else
+    // SQLite has no DateTimeOffset type and can't order by one, so there it is stored as a sortable
+    // number. The app doesn't run on SQLite, but the application tests do.
+    protected override void ConfigureConventions(ModelConfigurationBuilder configuration)
+    {
+        if (Database.ProviderName == "Microsoft.EntityFrameworkCore.Sqlite")
+            configuration.Properties<DateTimeOffset>().HaveConversion<DateTimeOffsetToBinaryConverter>();
+    }
+#endif
 }

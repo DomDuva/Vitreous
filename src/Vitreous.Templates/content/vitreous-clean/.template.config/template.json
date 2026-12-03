@@ -5,7 +5,7 @@
   "identity": "Vitreous.Templates.Clean",
   "groupIdentity": "Vitreous.Templates.Clean",
   "name": "Vitreous Clean Architecture solution",
-  "description": "A layered solution built with Vitreous: Domain, Application and Infrastructure, with a minimal API, an MVC, Razor Pages or Blazor app, a gRPC service, a console app or a worker on top. The order aggregate, its domain events and an architecture test show the rules at work.",
+  "description": "A layered solution built with Vitreous: Domain, Application and Infrastructure (EF Core on SQLite, PostgreSQL, SQL Server or MySQL), with a minimal API, an MVC, Razor Pages or Blazor app, a gRPC service, a console app or a worker on top. The order aggregate, its domain events and an architecture test show the rules at work.",
   "shortName": "vitreous-clean",
   "tags": {
     "language": "C#",
@@ -23,8 +23,13 @@
     "A93E6D72-4B18-4C5F-8E20-5D7C1FA4B007",
     "A93E6D72-4B18-4C5F-8E20-5D7C1FA4B008",
     "A93E6D72-4B18-4C5F-8E20-5D7C1FA4B009",
-    "A93E6D72-4B18-4C5F-8E20-5D7C1FA4B010"
+    "A93E6D72-4B18-4C5F-8E20-5D7C1FA4B010",
+    "A93E6D72-4B18-4C5F-8E20-5D7C1FA4B011"
   ],
+  "forms": {
+    "databaseName": { "identifier": "chain", "steps": [ "databaseNameChars", "lowerCaseInvariant" ] },
+    "databaseNameChars": { "identifier": "replace", "pattern": "[^A-Za-z0-9_]", "replacement": "_" }
+  },
   "symbols": {
     "Framework": {
       "type": "parameter",
@@ -87,10 +92,23 @@
       "enableQuotelessLiterals": true,
       "defaultValue": "none"
     },
+    "database": {
+      "type": "parameter",
+      "datatype": "choice",
+      "description": "The database EF Core stores the orders in.",
+      "choices": [
+        { "choice": "sqlite", "description": "SQLite: a local file, no server to run" },
+        { "choice": "postgres", "description": "PostgreSQL (Npgsql), with a compose.yaml to run it locally" },
+        { "choice": "sqlserver", "description": "SQL Server, with a compose.yaml to run it locally" },
+        { "choice": "mysql", "description": "MySQL (Oracle's MySql.EntityFrameworkCore), with a compose.yaml to run it locally" }
+      ],
+      "enableQuotelessLiterals": true,
+      "defaultValue": "sqlite"
+    },
     "tests": {
       "type": "parameter",
       "datatype": "bool",
-      "description": "Add xUnit test projects for the domain, the application, the architecture and the host.",
+      "description": "Add xUnit test projects for the domain, the application, the infrastructure, the architecture and the host.",
       "defaultValue": "true"
     },
     "skipRestore": {
@@ -136,6 +154,45 @@
     "UseHost": { "type": "computed", "value": "(!HostWeb)" },
     "UseFakeTime": { "type": "computed", "value": "(HostWorker)" },
     "UseEfCore": { "type": "computed", "value": "(true)" },
+    "DbSqlite": { "type": "computed", "value": "(database == sqlite)" },
+    "DbPostgres": { "type": "computed", "value": "(database == postgres)" },
+    "DbSqlServer": { "type": "computed", "value": "(database == sqlserver)" },
+    "DbMySql": { "type": "computed", "value": "(database == mysql)" },
+    "ServerDatabase": { "type": "computed", "value": "(database != sqlite)" },
+    "DatabaseName": {
+      "type": "derived",
+      "valueSource": "name",
+      "valueTransform": "databaseName",
+      "replaces": "vitreousclean_1"
+    },
+    "EfCoreVersion": {
+      "type": "generated",
+      "generator": "switch",
+      "parameters": {
+        "evaluator": "C++",
+        "cases": [
+          { "condition": "(Framework == net8.0)", "value": "8.0.34" },
+          { "condition": "(Framework == net9.0)", "value": "9.0.23" },
+          { "condition": "(Framework == net10.0 || database == mysql)", "value": "10.0.15" },
+          { "condition": "(true)", "value": "11.0.0" }
+        ]
+      },
+      "replaces": "EFCORE_VERSION"
+    },
+    "NpgsqlVersion": {
+      "type": "generated",
+      "generator": "switch",
+      "parameters": {
+        "evaluator": "C++",
+        "cases": [
+          { "condition": "(Framework == net8.0)", "value": "8.0.11" },
+          { "condition": "(Framework == net9.0)", "value": "9.0.4" },
+          { "condition": "(Framework == net10.0)", "value": "10.0.4" },
+          { "condition": "(true)", "value": "11.0.0" }
+        ]
+      },
+      "replaces": "NPGSQL_VERSION"
+    },
     "UseGrpc": { "type": "computed", "value": "(HostGrpc)" },
     "UseBunit": { "type": "computed", "value": "(HostBlazor)" },
     "UseCaching": { "type": "computed", "value": "(caching != none)" },
@@ -154,7 +211,8 @@
         { "condition": "(!HostWorker)", "exclude": [ "src/VitreousClean.1.Worker/**", "tests/VitreousClean.1.Worker.Tests/**" ] },
         { "condition": "(Net8)", "exclude": [ "VitreousClean.1.slnx" ] },
         { "condition": "(!Net8)", "exclude": [ "VitreousClean.1.sln" ] },
-        { "condition": "(caching != redis)", "exclude": [ "compose.yaml" ] }
+        { "condition": "(caching != redis && !ServerDatabase)", "exclude": [ "compose.yaml" ] },
+        { "condition": "(!ServerDatabase)", "exclude": [ "tests/Shared/**" ] }
       ]
     }
   ],
@@ -203,6 +261,7 @@
     { "condition": "(HostWorker)", "path": "src/VitreousClean.1.Worker/VitreousClean.1.Worker.csproj" },
     { "condition": "(tests)", "path": "tests/VitreousClean.1.Domain.Tests/VitreousClean.1.Domain.Tests.csproj" },
     { "condition": "(tests)", "path": "tests/VitreousClean.1.Application.Tests/VitreousClean.1.Application.Tests.csproj" },
+    { "condition": "(tests)", "path": "tests/VitreousClean.1.Infrastructure.Tests/VitreousClean.1.Infrastructure.Tests.csproj" },
     { "condition": "(tests)", "path": "tests/VitreousClean.1.Architecture.Tests/VitreousClean.1.Architecture.Tests.csproj" },
     { "condition": "(tests && HostApi)", "path": "tests/VitreousClean.1.Api.Tests/VitreousClean.1.Api.Tests.csproj" },
     { "condition": "(tests && HostMvc)", "path": "tests/VitreousClean.1.Mvc.Tests/VitreousClean.1.Mvc.Tests.csproj" },

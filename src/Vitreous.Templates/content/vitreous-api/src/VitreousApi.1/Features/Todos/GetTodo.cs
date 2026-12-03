@@ -1,9 +1,15 @@
+#if (UseEfCore)
+using Microsoft.EntityFrameworkCore;
+#endif
 using Vitreous;
 using Vitreous.Abstractions;
 #if (UseCaching)
 using Vitreous.Caching.Abstractions;
 #endif
 using VitreousApi._1.Common;
+#if (UseEfCore)
+using VitreousApi._1.Data;
+#endif
 
 namespace VitreousApi._1.Features.Todos;
 
@@ -22,11 +28,27 @@ public sealed record GetTodoQuery(Guid Id) : ICacheableQuery<TodoDto>
 public sealed record GetTodoQuery(Guid Id) : IQuery<TodoDto>;
 #endif
 
+#if (UseEfCore)
+public sealed class GetTodoHandler(AppDbContext db) : IQueryHandler<GetTodoQuery, TodoDto>
+{
+    public async ValueTask<Result<TodoDto>> Handle(GetTodoQuery query, CancellationToken ct = default)
+    {
+        var todo = await db.Todos
+            .AsNoTracking()
+            .Where(t => t.Id == query.Id)
+            .Select(static t => new TodoDto(t.Id, t.Title, t.Done))
+            .SingleOrDefaultAsync(ct);
+
+        return todo is null ? Error.NotFound($"Todo {query.Id} was not found.") : todo;
+    }
+}
+#else
 public sealed class GetTodoHandler(TodoStore store) : IQueryHandler<GetTodoQuery, TodoDto>
 {
     public ValueTask<Result<TodoDto>> Handle(GetTodoQuery query, CancellationToken ct = default) =>
         new(store.Find(query.Id) is { } todo ? todo : Error.NotFound($"Todo {query.Id} was not found."));
 }
+#endif
 
 public static class GetTodoEndpoint
 {

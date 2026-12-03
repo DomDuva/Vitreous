@@ -27,7 +27,15 @@ The business rules are in the middle and know nothing about the database or the 
 <!--#else -->
 | `src/VitreousClean.1.Application` | The use cases, a file per message with its handler: `PlaceOrder`, `ShipOrder`, `GetOrder`, `ListOrders`. `EmailCustomer` handles the domain events. `Abstractions/` is what the use cases need from outside |
 <!--#endif -->
+<!--#if (DbPostgres) -->
+| `src/VitreousClean.1.Infrastructure` | Implements those abstractions: EF Core with PostgreSQL (Npgsql), and email |
+<!--#elseif (DbSqlServer) -->
+| `src/VitreousClean.1.Infrastructure` | Implements those abstractions: EF Core with SQL Server, and email |
+<!--#elseif (DbMySql) -->
+| `src/VitreousClean.1.Infrastructure` | Implements those abstractions: EF Core with MySQL, and email |
+<!--#else -->
 | `src/VitreousClean.1.Infrastructure` | Implements those abstractions: EF Core with SQLite, and email |
+<!--#endif -->
 <!--#if (HostApi) -->
 | `src/VitreousClean.1.Api` | The host: endpoints, and the mapping from `Result` to HTTP |
 <!--#elseif (HostMvc) -->
@@ -57,6 +65,14 @@ Dependencies point inwards: HOSTPROJECT → Infrastructure → Application → D
 
 ## Run it
 
+<!--#if (ServerDatabase) -->
+Start the database first. `compose.yaml` runs it in Docker, on the port its connection string expects:
+
+```sh
+docker compose up -d --wait
+```
+
+<!--#endif -->
 <!--#if (HostApi) -->
 ```sh
 dotnet run --project src/VitreousClean.1.Api
@@ -111,20 +127,50 @@ In Development it places two sample orders, ships them, and keeps polling until 
 <!--#endif -->
 <!--#if (caching == "redis" && HostConsole) -->
 
-Queries are cached in Redis. Start one locally first with `docker compose up -d`. The connection string is in `appsettings.json`. When Redis is down, queries still run, without the cache.
+Queries are cached in Redis, which `docker compose up -d --wait` starts locally. The connection string is in `appsettings.json`. When Redis is down, queries still run, without the cache.
 <!--#elseif (caching == "redis") -->
 
-Queries are cached in Redis. Start one locally first with `docker compose up -d`. The connection string is in `appsettings.Development.json`. When Redis is down, queries still run, without the cache.
+Queries are cached in Redis, which `docker compose up -d --wait` starts locally. The connection string is in `appsettings.Development.json`. When Redis is down, queries still run, without the cache.
 <!--#endif -->
 
 ## The database
 
-<!--#if (HostConsole) -->
+<!--#if (DbSqlite && HostConsole) -->
 The orders are in a SQLite file in your local application data folder. Set the `ConnectionStrings__Database` environment variable to use another one.
-<!--#else -->
+<!--#elseif (DbSqlite) -->
 The orders are in a SQLite file, `src/VitreousClean.1.HOSTPROJECT/VitreousClean.1.db`. Its connection string is in `appsettings.json`.
+<!--#elseif (HostConsole) -->
+The orders are in the database that `compose.yaml` runs. The connection string is in `appsettings.json`; set the `ConnectionStrings__Database` environment variable to use another database.
+<!--#else -->
+The orders are in the database that `compose.yaml` runs. The connection string is in `appsettings.Development.json`. In other environments, set it in `ConnectionStrings__Database`.
 <!--#endif -->
-The app creates it on the first run with `EnsureCreated`, which never changes a database that exists: after changing the model, delete the file. Switch to [EF Core migrations](https://learn.microsoft.com/ef/core/managing-schemas/migrations/) before you have data to keep.
+<!--#if (DbMySql && Framework == "net11.0") -->
+
+MySql.EntityFrameworkCore has no EF Core 11 release yet, so the EF Core packages and `dotnet-ef` stay on 10.x, which runs on .NET 11. Move them all to 11.x together once it ships.
+<!--#endif -->
+
+<!--#if (HostConsole) -->
+The app brings the database up to date each time it runs: it applies the [EF Core migrations](https://learn.microsoft.com/ef/core/managing-schemas/migrations/) that haven't run yet. The project has none yet, so the first run creates the database from the model (`EnsureCreated`) and logs a reminder.
+<!--#else -->
+In Development, the app brings the database up to date when it starts: it applies the [EF Core migrations](https://learn.microsoft.com/ef/core/managing-schemas/migrations/) that haven't run yet. The project has none yet, so the first run creates the database from the model (`EnsureCreated`) and logs a reminder.
+<!--#endif -->
+A database created that way can't be migrated later, so drop it and add the first migration before the model changes, or before you have data to keep:
+
+```sh
+dotnet tool restore
+dotnet ef database drop -p src/VitreousClean.1.Infrastructure -s src/VitreousClean.1.HOSTPROJECT
+dotnet ef migrations add InitialCreate -p src/VitreousClean.1.Infrastructure -s src/VitreousClean.1.HOSTPROJECT
+```
+
+From then on, add a migration after each change to the model. `.config/dotnet-tools.json` pins `dotnet-ef` to the project's EF Core version.
+<!--#if (!HostConsole) -->
+
+In production, apply the migrations before the new version starts, not from the app, because several instances would each try to migrate: `dotnet ef migrations bundle` builds an executable that applies them, and `dotnet ef migrations script --idempotent` writes the SQL.
+<!--#endif -->
+<!--#if (ServerDatabase) -->
+
+On the first run, EF Core can log a connection error while it checks whether the database exists. It creates the database right after.
+<!--#endif -->
 
 There are no repositories. Handlers use EF Core through `IAppDbContext`: a `DbContext` already is a unit of work, and each `DbSet` a repository. `AppDbContext.SaveChangesAsync` saves, then publishes the domain events of the saved entities.
 <!--#if (tests) -->
@@ -134,6 +180,10 @@ There are no repositories. Handlers use EF Core through `IAppDbContext`: a `DbCo
 ```sh
 dotnet test
 ```
+<!--#if (ServerDatabase) -->
+
+The infrastructure and host tests run on the real database, in a container that [Testcontainers](https://dotnet.testcontainers.org/) starts and removes, so Docker must be running. Each test class gets a database of its own. The application tests run the handlers on SQLite in memory.
+<!--#endif -->
 <!--#endif -->
 
 ## Add a use case

@@ -1,15 +1,25 @@
 using System.Net;
 using System.Net.Http.Json;
+#if (!UseEfCore)
 using Microsoft.AspNetCore.Mvc.Testing;
+#endif
 using VitreousApi._1.Features.Todos;
 
 namespace VitreousApi._1.Tests;
 
+#if (UseEfCore)
+/// <summary>
+/// Runs the whole app in memory: routing, the generated dispatcher, the pipeline behaviors, the
+/// handlers and the database, called over HTTP the way a client calls them.
+/// </summary>
+public sealed class TodoEndpointTests(ApiFactory factory) : IClassFixture<ApiFactory>
+#else
 /// <summary>
 /// Runs the whole app in memory: routing, the generated dispatcher, the pipeline behaviors and
 /// the handlers, called over HTTP the way a client calls them.
 /// </summary>
 public sealed class TodoEndpointTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
+#endif
 {
     private readonly HttpClient _client = factory.CreateClient();
 

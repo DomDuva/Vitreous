@@ -11,6 +11,17 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit.v3.mtp-off" />
     <PackageReference Include="xunit.runner.visualstudio" />
+<!--#if (ServerDatabase) -->
+    <!-- The handler tests run on SQLite in memory; the endpoint tests on the real database. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+<!--#endif -->
+<!--#if (DbPostgres) -->
+    <PackageReference Include="Testcontainers.PostgreSql" />
+<!--#elseif (DbSqlServer) -->
+    <PackageReference Include="Testcontainers.MsSql" />
+<!--#elseif (DbMySql) -->
+    <PackageReference Include="Testcontainers.MySql" />
+<!--#endif -->
   </ItemGroup>
 
   <ItemGroup>

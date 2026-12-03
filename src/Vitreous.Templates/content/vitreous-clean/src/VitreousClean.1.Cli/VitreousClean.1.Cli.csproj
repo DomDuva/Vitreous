@@ -13,6 +13,8 @@
     -->
     <PackageReference Include="Vitreous.SourceGeneration" PrivateAssets="all" />
     <PackageReference Include="Vitreous" />
+    <!-- Lets dotnet ef use this app as its startup project. Build-time only. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
     <PackageReference Include="Microsoft.Extensions.Hosting" />
   </ItemGroup>
 

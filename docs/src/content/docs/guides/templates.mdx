@@ -45,22 +45,27 @@ Shop/
   Shop.slnx                   Shop.sln with -f net8.0
   Directory.Build.props       target framework, nullable, warnings as errors
   Directory.Packages.props    every package version, in one place
+  .config/dotnet-tools.json   dotnet-ef, on the project's EF Core version
   src/Shop/
-    Program.cs                registration: handlers, behaviors, validation, caching, DevUI
+    Program.cs                registration: handlers, behaviors, validation, caching, DevUI, EF Core
     Common/
       ResultHttpExtensions.cs ToHttpResult(): Error.Code → status code
       LoggingBehavior.cs      an open-generic pipeline behavior
+    Data/
+      AppDbContext.cs         the EF Core context the handlers use
+      DatabaseExtensions.cs   MigrateDatabaseAsync(), called at startup in Development
     Features/Todos/
       CreateTodo.cs           command + validator + handler + endpoint
       GetTodo.cs              query
       ListTodos.cs            stream query
       CompleteTodo.cs         command without a result, publishes TodoCompleted
       TodoCompleted.cs        notification and its handler
-      TodoStore.cs            in-memory storage
+      Todo.cs                 the entity and its table mapping
+      TodoDto.cs              what the endpoints return
   tests/Shop.Tests/           endpoint tests (WebApplicationFactory) and handler tests
 ```
 
-The todos are kept in memory, so the project runs with no setup. Handlers return failures as an `Error`, and `ToHttpResult()` turns them into Problem Details responses. A validation failure becomes a 400 with the messages per property, as described in [Validation](/Vitreous/guides/validation/) and [HTTP error mapping](/Vitreous/guides/http-error-mapping/). In Development, the app serves the OpenAPI document at `/openapi/v1.json`, the Scalar API reference at `/scalar/v1` and the [developer UI](/Vitreous/guides/developer-ui/) at `/vitreous`.
+The todos are in a SQLite file by default, so the project runs with no setup; `--database` picks PostgreSQL, SQL Server or MySQL instead (see [Databases](#databases)). Handlers use `AppDbContext` directly, and each feature maps its own entities. Handlers return failures as an `Error`, and `ToHttpResult()` turns them into Problem Details responses. A validation failure becomes a 400 with the messages per property, as described in [Validation](/Vitreous/guides/validation/) and [HTTP error mapping](/Vitreous/guides/http-error-mapping/). In Development, the app serves the OpenAPI document at `/openapi/v1.json`, the Scalar API reference at `/scalar/v1` and the [developer UI](/Vitreous/guides/developer-ui/) at `/vitreous`.
 
 ## `vitreous-mvc` and `vitreous-razor`
 
@@ -282,13 +287,14 @@ Shop/
         ListOrders.cs         stream query
         EmailCustomer.cs      handles the domain events
     Shop.Infrastructure/
-      DependencyInjection.cs  AddInfrastructure(): EF Core, email, caching
+      DependencyInjection.cs  AddInfrastructure(): EF Core, email, caching; MigrateDatabaseAsync()
       Persistence/            AppDbContext, and how Order is mapped
       Email/
     Shop.Api/                 or Shop.Mvc, Shop.Web, Shop.Cli or Shop.Worker
   tests/
     Shop.Domain.Tests/        business rules, as plain classes
     Shop.Application.Tests/   handlers on a SQLite in-memory database
+    Shop.Infrastructure.Tests/ the mapping and the domain events, on the chosen database
     Shop.Architecture.Tests/  the dependency rule
     Shop.Api.Tests/           the whole app, over HTTP
 ```
@@ -310,7 +316,34 @@ Shop/
 | `console` | `Shop.Cli` | `place`, `list`, `show` and `ship` verbs, with the exit codes of [`vitreous-console`](#vitreous-console). Named `Cli` because code in a `Shop.Console` namespace couldn't call `Console.WriteLine`. |
 | `worker` | `Shop.Worker` | Ships the placed orders on a timer, with a scope per unit of work as in [`vitreous-worker`](#vitreous-worker) |
 
-The orders are in a SQLite file that the app creates on its first run with `EnsureCreated`. Switch to [EF Core migrations](https://learn.microsoft.com/ef/core/managing-schemas/migrations/) before you have data to keep. The reasoning behind the layers is in [Clean Architecture and DDD](/Vitreous/guides/clean-architecture-ddd/).
+The orders are in a SQLite file by default; `--database` picks another database (see [Databases](#databases)). The reasoning behind the layers is in [Clean Architecture and DDD](/Vitreous/guides/clean-architecture-ddd/).
+
+## Databases
+
+`vitreous-api` and `vitreous-clean` store their data with EF Core. `--database` picks the provider:
+
+| `--database` | EF Core provider | Local server | Tests |
+|---|---|---|---|
+| `sqlite` (default) | `Microsoft.EntityFrameworkCore.Sqlite` | none: a file next to the app | a temporary file, or SQLite in memory |
+| `postgres` | `Npgsql.EntityFrameworkCore.PostgreSQL` | `postgres:17` in `compose.yaml` | `Testcontainers.PostgreSql` |
+| `sqlserver` | `Microsoft.EntityFrameworkCore.SqlServer` | `mcr.microsoft.com/mssql/server:2022-latest` in `compose.yaml` | `Testcontainers.MsSql` |
+| `mysql` | `MySql.EntityFrameworkCore` (Oracle's) | `mysql:8.4` in `compose.yaml` | `Testcontainers.MySql` |
+
+The EF Core packages and the `dotnet-ef` tool in `.config/dotnet-tools.json` follow the target framework: EF Core 9.x on `net9.0`, and so on. `MySql.EntityFrameworkCore` has no EF Core 11 release yet, so `--database mysql -f net11.0` stays on EF Core 10, which runs on .NET 11.
+
+With a database server, start it before the app with `docker compose up -d --wait`. The connection string in `appsettings.Development.json` matches `compose.yaml`; in other environments, set `ConnectionStrings__Database`. With `--caching redis`, the same `compose.yaml` runs Redis too.
+
+**Migrations.** The template ships no migrations, because they depend on the provider and the EF Core version. In Development, the app calls `MigrateDatabaseAsync()` at startup: it applies the migrations that haven't run yet, or, while the project has none, creates the database from the model with `EnsureCreated` and logs a reminder. That database can't be migrated later, so add the first migration before the model changes:
+
+```sh
+dotnet tool restore
+dotnet ef database drop -p src/Shop.Infrastructure -s src/Shop.Api
+dotnet ef migrations add InitialCreate -p src/Shop.Infrastructure -s src/Shop.Api
+```
+
+In `vitreous-api`, the project is both: `-p src/Shop`. In production, apply the migrations before the new version starts, with `dotnet ef migrations bundle` or `dotnet ef migrations script --idempotent`, rather than from several app instances at once.
+
+**Tests.** With a database server, the tests that need a database (Infrastructure and the host in `vitreous-clean`, the endpoints in `vitreous-api`) start it in a container with [Testcontainers](https://dotnet.testcontainers.org/), so Docker must be running. One container serves the test run, and each test class gets a database of its own. The handler tests run on SQLite in memory whatever the database, so they need no server.
 
 ## Options
 
@@ -321,24 +354,26 @@ The orders are in a SQLite file that the app creates on its first run with `Ensu
 | `--validation` | all | `true` `false` | `true` | Adds `Vitreous.FluentValidation` and a validator. |
 | `--caching` | all but `vitreous-console` | `none` `memory` `redis` | `none` | Caches a query (`GetTodoQuery`, `GetRecipientQuery` or `GetOrderQuery` becomes an `ICacheableQuery`). `memory` uses the in-memory `IDistributedCache`. `redis` uses `Vitreous.Caching.Redis`, reads the `Redis` connection string, and adds a `compose.yaml` that runs Redis locally. See [Caching](/Vitreous/guides/caching/). |
 | `--devui` | `vitreous-api`, `vitreous-mvc`, `vitreous-razor`, `vitreous-blazor`, `vitreous-clean` with a web host other than `grpc` | `true` `false` | `true` | Adds `Vitreous.DevUI`, which is on in Development only. |
+| `--database` | `vitreous-api`, `vitreous-clean` | `sqlite` `postgres` `sqlserver` `mysql` | `sqlite` | The database EF Core uses. Server databases get a `compose.yaml` and Testcontainers-based tests. See [Databases](#databases). |
 | `--aot` | `vitreous-api` | `true` `false` | `false` | Publishes with Native AOT: `CreateSlimBuilder`, `PublishAot` and a source-generated `JsonSerializerContext` for every type an endpoint reads or writes. See [Native AOT](/Vitreous/guides/native-aot/). |
 | `--tests` | all | `true` `false` | `true` | Adds the xUnit test project, or projects. |
 | `--vitreous-version` | all | a version | the template pack's own | The version of the Vitreous packages to reference. |
 | `--no-restore` | all | | | Skips the restore after the project is created. |
 
 <Aside type="note">
-`--aot` turns `--validation` and `--devui` off: FluentValidation and the developer UI aren't AOT-compatible. Without validation, `CreateTodoHandler` checks the title itself and returns `Error.Validation`.
+`--aot` turns `--validation` and `--devui` off: FluentValidation and the developer UI aren't AOT-compatible. Without validation, `CreateTodoHandler` checks the title itself and returns `Error.Validation`. EF Core isn't AOT-compatible either, so `--aot` ignores `--database` and keeps the todos in memory.
 </Aside>
 
 ```sh
 dotnet new vitreous-api -n Shop -f net8.0
 dotnet new vitreous-api -n Shop --caching redis
+dotnet new vitreous-api -n Shop --database postgres
 dotnet new vitreous-api -n Shop --aot --caching memory
 dotnet new vitreous-worker -n Shop.Jobs --caching redis
 dotnet new vitreous-razor -n Shop.Web --validation false
 dotnet new vitreous-blazor -n Shop.Web --caching memory
 dotnet new vitreous-clean -n Shop --host mvc --caching memory
-dotnet new vitreous-clean -n Shop --host grpc
+dotnet new vitreous-clean -n Shop --host grpc --database sqlserver
 dotnet new vitreous-clean -n Shop --host console -f net9.0
 ```
 

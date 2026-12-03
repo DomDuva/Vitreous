@@ -5,7 +5,7 @@
   "identity": "Vitreous.Templates.Api",
   "groupIdentity": "Vitreous.Templates.Api",
   "name": "Vitreous minimal API",
-  "description": "An ASP.NET Core minimal API built with Vitreous, organized in vertical slices: each feature keeps its command or query, validator, handler and endpoint in one file.",
+  "description": "An ASP.NET Core minimal API built with Vitreous, organized in vertical slices: each feature keeps its command or query, validator, handler and endpoint in one file. EF Core stores the data in SQLite, PostgreSQL, SQL Server or MySQL.",
   "shortName": "vitreous-api",
   "tags": {
     "language": "C#",
@@ -19,6 +19,10 @@
     "6E1D5C0A-2B47-4F38-9A51-3C8E7D2B1A03",
     "6E1D5C0A-2B47-4F38-9A51-3C8E7D2B1A04"
   ],
+  "forms": {
+    "databaseName": { "identifier": "chain", "steps": [ "databaseNameChars", "lowerCaseInvariant" ] },
+    "databaseNameChars": { "identifier": "replace", "pattern": "[^A-Za-z0-9_]", "replacement": "_" }
+  },
   "symbols": {
     "Framework": {
       "type": "parameter",
@@ -65,6 +69,19 @@
       "enableQuotelessLiterals": true,
       "defaultValue": "none"
     },
+    "database": {
+      "type": "parameter",
+      "datatype": "choice",
+      "description": "The database EF Core stores the todos in. Not used with --aot, which keeps them in memory: EF Core isn't AOT-compatible.",
+      "choices": [
+        { "choice": "sqlite", "description": "SQLite: a local file, no server to run" },
+        { "choice": "postgres", "description": "PostgreSQL (Npgsql), with a compose.yaml to run it locally" },
+        { "choice": "sqlserver", "description": "SQL Server, with a compose.yaml to run it locally" },
+        { "choice": "mysql", "description": "MySQL (Oracle's MySql.EntityFrameworkCore), with a compose.yaml to run it locally" }
+      ],
+      "enableQuotelessLiterals": true,
+      "defaultValue": "sqlite"
+    },
     "tests": {
       "type": "parameter",
       "datatype": "bool",
@@ -74,7 +91,7 @@
     "aot": {
       "type": "parameter",
       "datatype": "bool",
-      "description": "Publish with Native AOT: CreateSlimBuilder and source-generated JSON. Turns off --validation and --devui.",
+      "description": "Publish with Native AOT: CreateSlimBuilder and source-generated JSON. Turns off --validation and --devui, and keeps the todos in memory instead of a database.",
       "defaultValue": "false"
     },
     "skipRestore": {
@@ -94,7 +111,46 @@
     "UseOpenApi": { "type": "computed", "value": "(true)" },
     "UseHost": { "type": "computed", "value": "(false)" },
     "UseFakeTime": { "type": "computed", "value": "(false)" },
-    "UseEfCore": { "type": "computed", "value": "(false)" },
+    "UseEfCore": { "type": "computed", "value": "(!aot)" },
+    "DbSqlite": { "type": "computed", "value": "(UseEfCore && database == sqlite)" },
+    "DbPostgres": { "type": "computed", "value": "(UseEfCore && database == postgres)" },
+    "DbSqlServer": { "type": "computed", "value": "(UseEfCore && database == sqlserver)" },
+    "DbMySql": { "type": "computed", "value": "(UseEfCore && database == mysql)" },
+    "ServerDatabase": { "type": "computed", "value": "(UseEfCore && database != sqlite)" },
+    "DatabaseName": {
+      "type": "derived",
+      "valueSource": "name",
+      "valueTransform": "databaseName",
+      "replaces": "vitreousapi_1"
+    },
+    "EfCoreVersion": {
+      "type": "generated",
+      "generator": "switch",
+      "parameters": {
+        "evaluator": "C++",
+        "cases": [
+          { "condition": "(Framework == net8.0)", "value": "8.0.34" },
+          { "condition": "(Framework == net9.0)", "value": "9.0.23" },
+          { "condition": "(Framework == net10.0 || database == mysql)", "value": "10.0.15" },
+          { "condition": "(true)", "value": "11.0.0" }
+        ]
+      },
+      "replaces": "EFCORE_VERSION"
+    },
+    "NpgsqlVersion": {
+      "type": "generated",
+      "generator": "switch",
+      "parameters": {
+        "evaluator": "C++",
+        "cases": [
+          { "condition": "(Framework == net8.0)", "value": "8.0.11" },
+          { "condition": "(Framework == net9.0)", "value": "9.0.4" },
+          { "condition": "(Framework == net10.0)", "value": "10.0.4" },
+          { "condition": "(true)", "value": "11.0.0" }
+        ]
+      },
+      "replaces": "NPGSQL_VERSION"
+    },
     "UseGrpc": { "type": "computed", "value": "(false)" },
     "UseBunit": { "type": "computed", "value": "(false)" },
     "UseCaching": { "type": "computed", "value": "(caching != none)" },
@@ -106,8 +162,11 @@
         { "condition": "(!tests)", "exclude": [ "tests/**" ] },
         { "condition": "(Net8)", "exclude": [ "VitreousApi.1.slnx" ] },
         { "condition": "(!Net8)", "exclude": [ "VitreousApi.1.sln" ] },
-        { "condition": "(caching != redis)", "exclude": [ "compose.yaml" ] },
-        { "condition": "(!aot)", "exclude": [ "src/VitreousApi.1/Common/AppJsonContext.cs" ] }
+        { "condition": "(caching != redis && !ServerDatabase)", "exclude": [ "compose.yaml" ] },
+        { "condition": "(!aot)", "exclude": [ "src/VitreousApi.1/Common/AppJsonContext.cs" ] },
+        { "condition": "(UseEfCore)", "exclude": [ "src/VitreousApi.1/Features/Todos/TodoStore.cs" ] },
+        { "condition": "(!UseEfCore)", "exclude": [ "src/VitreousApi.1/Data/**", "src/VitreousApi.1/Features/Todos/Todo.cs", "tests/VitreousApi.1.Tests/ApiFactory.cs", ".config/**" ] },
+        { "condition": "(!ServerDatabase)", "exclude": [ "tests/VitreousApi.1.Tests/DatabaseServer.cs" ] }
       ]
     }
   ],

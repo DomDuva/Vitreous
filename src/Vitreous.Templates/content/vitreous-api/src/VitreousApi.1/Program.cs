@@ -4,6 +4,9 @@ using System.Text.Json;
 #if (UseValidation)
 using FluentValidation;
 #endif
+#if (UseEfCore)
+using Microsoft.EntityFrameworkCore;
+#endif
 #if (UseOpenApi)
 using Scalar.AspNetCore;
 #endif
@@ -20,6 +23,9 @@ using Vitreous.DevUI.Extensions;
 using Vitreous.FluentValidation;
 #endif
 using VitreousApi._1.Common;
+#if (UseEfCore)
+using VitreousApi._1.Data;
+#endif
 using VitreousApi._1.Features.Todos;
 
 #if (aot)
@@ -73,7 +79,20 @@ builder.Services.AddVitreousRedisCaching(o =>
 builder.Services.AddVitreousDevUI();
 #endif
 
+#if (UseEfCore)
+// Scoped, like the handlers: each request gets its own context.
+#if (DbSqlite)
+builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlite(builder.Configuration.DatabaseConnectionString()));
+#elif (DbPostgres)
+builder.Services.AddDbContext<AppDbContext>(o => o.UseNpgsql(builder.Configuration.DatabaseConnectionString()));
+#elif (DbSqlServer)
+builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlServer(builder.Configuration.DatabaseConnectionString()));
+#elif (DbMySql)
+builder.Services.AddDbContext<AppDbContext>(o => o.UseMySQL(builder.Configuration.DatabaseConnectionString()));
+#endif
+#else
 builder.Services.AddSingleton<TodoStore>();
+#endif
 #if (UseOpenApi)
 
 #if (Net8)
@@ -86,6 +105,13 @@ builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
+#if (UseEfCore)
+// Development only: in production, apply the migrations before the app starts (see the README),
+// because several instances starting at once would each try to migrate.
+if (app.Environment.IsDevelopment())
+    await app.Services.MigrateDatabaseAsync();
+
+#endif
 #if (UseOpenApi || UseDevUI)
 if (app.Environment.IsDevelopment())
 {
