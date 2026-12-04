@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Messages that are wrong on purpose (duplicate names, a bad name, [AgentTool] on a
+    notification), kept out of Vitreous.AgentsTests so scanning that assembly stays valid.
+  -->
+  <PropertyGroup>
+    <TargetFrameworks>$(VitreousTargetFrameworks)</TargetFrameworks>
+    <IsPackable>false</IsPackable>
+    <NoWarn>$(NoWarn);VITAGENTS001</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Vitreous.Agents/Vitreous.Agents.csproj" />
+  </ItemGroup>
+
+</Project>

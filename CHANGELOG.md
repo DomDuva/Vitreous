@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Added
+
+- `Vitreous.Agents` (preview, experimental API): commands and queries marked `[AgentTool]` become Microsoft.Extensions.AI `AIFunction`s that you can hand to Agent Framework or any `IChatClient`. A tool call binds the model's arguments to the message, sends it through `ISender` in a new DI scope, and returns the `Result` as JSON: the value on success, `{"error": code, "message": …}` on failure (with the field failures for a validation error), and a generic internal error when the handler throws, so the agent run goes on and exception details stay out of the model. The argument schema is built from the message type, with descriptions from `[Description]` or XML doc comments. Each tool has a risk level (`Read`, `Write`, `Destructive`; queries default to `Read` and commands to `Write`), and `Write` and `Destructive` tools need approval by default (`ApprovalRequiredAIFunction`, which Agent Framework turns into a `ToolApprovalRequestContent`). Handlers can read `AgentToolCall.Current` to tell an agent call from any other send. Register the tools with `AddVitreousAgentTools(assemblies)`, or one by one with `AddVitreousAgentCommand`/`AddVitreousAgentQuery` for trimmed and Native AOT apps. The API is marked `[Experimental("VITAGENTS001")]` until it has been used by a real app, so it is not covered by the 1.0 API freeze.
+
+---
+
 ## [0.8.0] - 2026-12-04
 
 ### Added

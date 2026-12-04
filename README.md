@@ -27,6 +27,7 @@ A high-performance, source-generated mediator for .NET — a modern alternative 
 | `Vitreous.Caching` | Pipeline behaviors for `IDistributedCache`-backed query caching | [Caching](https://domduva.github.io/Vitreous/guides/caching/) |
 | `Vitreous.Caching.Redis` | Redis backend with tag-based bulk invalidation | [Caching](https://domduva.github.io/Vitreous/guides/caching/) |
 | `Vitreous.FluentValidation` | Pipeline behaviors that run FluentValidation validators before the handler | [Validation](https://domduva.github.io/Vitreous/guides/validation/) |
+| `Vitreous.Agents` | Commands and queries as tools for AI agents (Agent Framework, Microsoft.Extensions.AI), with approval by risk level. Preview: not on NuGet until 0.9.0 | [Changelog](https://github.com/DomDuva/Vitreous/blob/main/CHANGELOG.md) |
 | `Vitreous.Templates` | `dotnet new` templates for new projects, and for the messages and behaviors you add to them | [Project templates](https://domduva.github.io/Vitreous/guides/templates/) |
 
 ---

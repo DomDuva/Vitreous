@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>$(VitreousTargetFrameworks)</TargetFrameworks>
+    <RootNamespace>Vitreous.Agents</RootNamespace>
+    <AssemblyName>Vitreous.Agents</AssemblyName>
+    <Description>Agent tools for Vitreous, the source-generated mediator for .NET: commands and queries marked [AgentTool] become Microsoft.Extensions.AI functions for Agent Framework or any IChatClient, with typed errors as tool output and approval by risk level.</Description>
+    <PackageTags>mediator;cqrs;ai;agents;agent-framework;microsoft-extensions-ai;tools;function-calling;native-aot</PackageTags>
+    <IsPackable>true</IsPackable>
+    <IsAotCompatible>true</IsAotCompatible>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- MEAI001: ApprovalRequiredAIFunction is experimental in Microsoft.Extensions.AI. -->
+    <NoWarn>$(NoWarn);MEAI001</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Vitreous/Vitreous.csproj" />
+    <PackageReference Include="Microsoft.Extensions.AI.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Vitreous.AgentsTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+</Project>
