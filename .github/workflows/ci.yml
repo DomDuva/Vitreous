@@ -370,7 +370,8 @@ jobs:
           done
 
       - name: Run the layered solution (API)
-        if: matrix.host == 'Api'
+        # Not with --aspire and a server database: there is no compose.yaml, only the AppHost starts it.
+        if: matrix.host == 'Api' && !(contains(matrix.args, '--aspire') && contains(matrix.args, '--database'))
         working-directory: ${{ runner.temp }}/${{ env.PROJECT }}
         run: |
           dll=$PWD/$(find "src/$PROJECT.Api/bin" -name "$PROJECT.Api.dll" | head -1)
@@ -427,7 +428,8 @@ jobs:
 
       # In Development, the worker places two sample orders and ships them.
       - name: Run the layered solution (worker)
-        if: matrix.host == 'Worker'
+        # Not with --aspire and a server database: there is no compose.yaml, only the AppHost starts it.
+        if: matrix.host == 'Worker' && !(contains(matrix.args, '--aspire') && contains(matrix.args, '--database'))
         working-directory: ${{ runner.temp }}/${{ env.PROJECT }}
         run: |
           dll=$PWD/$(find "src/$PROJECT.Worker/bin" -name "$PROJECT.Worker.dll" | head -1)
