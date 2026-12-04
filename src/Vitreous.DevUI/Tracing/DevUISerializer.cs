@@ -11,7 +11,7 @@ namespace Vitreous.DevUI.Tracing;
 /// <see cref="JsonSerializerOptions"/>, with its metadata cache) is shared by every tracing
 /// behavior instead of one per closed generic type.
 /// </summary>
-public sealed class DevUISerializer
+internal sealed class DevUISerializer
 {
     private const string Mask = "***";
 

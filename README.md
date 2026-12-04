@@ -162,7 +162,8 @@ Everything lives on the [documentation site](https://domduva.github.io/Vitreous/
 - [Mapping errors to HTTP status codes](https://domduva.github.io/Vitreous/guides/http-error-mapping/)
 - [Putting it all together](https://domduva.github.io/Vitreous/guides/putting-it-all-together/)
 - [Clean Architecture and DDD](https://domduva.github.io/Vitreous/guides/clean-architecture-ddd/)
-- [Coding agents](https://domduva.github.io/Vitreous/guides/coding-agents/): agent skills for Clean Architecture and DDD, in the package
+- [Agent tools](https://domduva.github.io/Vitreous/guides/agent-tools/): commands and queries as tools for AI agents and MCP clients
+- [Coding agents](https://domduva.github.io/Vitreous/guides/coding-agents/): agent skills for Clean Architecture, DDD and agent tools, in the packages
 - [Migrating from MediatR](https://domduva.github.io/Vitreous/guides/migrating-from-mediatr/)
 
 **Reference**
@@ -170,6 +171,17 @@ Everything lives on the [documentation site](https://domduva.github.io/Vitreous/
 - [Options](https://domduva.github.io/Vitreous/reference/options/) · [Diagnostics](https://domduva.github.io/Vitreous/reference/diagnostics/) · [Performance](https://domduva.github.io/Vitreous/reference/performance/)
 - [Troubleshooting](https://domduva.github.io/Vitreous/troubleshooting/)
 - [Changelog](https://github.com/DomDuva/Vitreous/blob/main/CHANGELOG.md)
+
+---
+
+## Versioning
+
+Vitreous follows [Semantic Versioning](https://semver.org) from 1.0: a 1.x release doesn't break code that builds against an earlier 1.x. Upgrade `Vitreous` and `Vitreous.SourceGeneration` together; the generated code works with an older or newer core within 1.x, but the same version is what's tested. Two things aren't covered:
+
+- `Vitreous.Agents` and `Vitreous.Agents.Mcp` are marked `[Experimental("VITAGENTS001")]`, and their API can still change in a minor release.
+- Types and members in `Vitreous.Internal`, and the `[EditorBrowsable(Never)]` registration methods, exist for the generated code. Don't call them yourself.
+
+Vitreous targets .NET 8, 9, 10 and 11 in one package, and keeps targeting older .NET versions after they leave support.
 
 ---
 

@@ -12,7 +12,7 @@ namespace Vitreous.DevUI.Tracing;
 /// Passes straight through, recording nothing, until the developer UI is activated
 /// (see <see cref="DevUIState"/>).
 /// </remarks>
-public sealed class TracingBehavior<TMessage, TResult> : IPipelineBehavior<TMessage, TResult>
+internal sealed class TracingBehavior<TMessage, TResult> : IPipelineBehavior<TMessage, TResult>
 {
     private readonly TraceStore _store;
     private readonly DevUISerializer _serializer;
@@ -139,7 +139,7 @@ public sealed class TracingBehavior<TMessage, TResult> : IPipelineBehavior<TMess
 /// <summary>
 /// Notification-specific tracing behavior — no Result wrapping.
 /// </summary>
-public sealed class NotificationTracingBehavior<TNotification> : INotificationPipelineBehavior<TNotification>
+internal sealed class NotificationTracingBehavior<TNotification> : INotificationPipelineBehavior<TNotification>
     where TNotification : INotification
 {
     private readonly TraceStore _store;

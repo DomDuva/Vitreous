@@ -14,7 +14,7 @@ namespace Vitreous.DevUI.Tracing;
 /// Passes straight through, recording nothing, until the developer UI is activated
 /// (see <see cref="DevUIState"/>).
 /// </summary>
-public sealed class StreamTracingBehavior<TMessage, TResult> : IStreamPipelineBehavior<TMessage, TResult>
+internal sealed class StreamTracingBehavior<TMessage, TResult> : IStreamPipelineBehavior<TMessage, TResult>
     where TMessage : IStreamQuery<TResult>
 {
     private readonly TraceStore _store;

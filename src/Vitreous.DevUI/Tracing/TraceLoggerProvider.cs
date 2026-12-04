@@ -6,7 +6,7 @@ namespace Vitreous.DevUI.Tracing;
 /// Ambient context set by <see cref="TracingBehavior{TMessage,TResult}"/> on the current async call stack.
 /// Any <see cref="ILogger"/> call made inside a handler writes to both the original logger and this context.
 /// </summary>
-public sealed class TraceContext
+internal sealed class TraceContext
 {
     // A List under a lock (rather than ConcurrentBag) so insertion order is preserved —
     // ConcurrentBag makes no ordering guarantees and would scramble handler logs.

@@ -15,7 +15,7 @@ namespace Vitreous.DevUI.Middleware;
 /// Prefer <c>MapVitreousDevUI()</c>, which supports endpoint conventions such as
 /// <c>RequireAuthorization()</c>.
 /// </summary>
-public sealed class VitreousDevUIMiddleware
+internal sealed class VitreousDevUIMiddleware
 {
     private readonly RequestDelegate _next;
     private readonly TraceStore _store;

@@ -9,7 +9,7 @@ namespace Vitreous.DevUI.Middleware;
 /// Thread-safe. Each client has a bounded buffer; a client that falls that far behind is
 /// disconnected (its browser reconnects and replays the buffer).
 /// </summary>
-public sealed class SseConnectionManager : IDisposable
+internal sealed class SseConnectionManager : IDisposable
 {
     private readonly ConcurrentDictionary<Guid, Channel<string>> _clients = new();
     private readonly DevUISerializer _serializer;
@@ -81,7 +81,7 @@ public sealed class SseConnectionManager : IDisposable
 /// Represents an active SSE subscription for one client.
 /// Disposing it removes the client from <see cref="SseConnectionManager"/>.
 /// </summary>
-public sealed class SseSubscription : IDisposable
+internal sealed class SseSubscription : IDisposable
 {
     private readonly Action _onDispose;
 
