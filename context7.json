@@ -1,8 +1,17 @@
 {
   "$schema": "https://context7.com/schema/context7.json",
+  "url": "https://context7.com/domduva/vitreous",
+  "public_key": "pk_Ub2WINvk5NUt3QljvKjxc",
   "projectTitle": "Vitreous for .NET",
   "description": "A source-generated, in-process mediator for .NET 8, 9, 10 and 11 and an MIT-licensed MediatR alternative: commands, queries, notifications and stream queries, pipeline behaviors, a first-class Result type, caching, FluentValidation, a developer UI, OpenTelemetry, Native AOT, and dotnet new templates for vertical-slice and Clean Architecture projects.",
-  "excludeFolders": ["benchmark", "artifacts", "docs/scripts", "docs/public", "**/bin", "**/obj"],
+  "excludeFolders": [
+    "benchmark",
+    "artifacts",
+    "docs/scripts",
+    "docs/public",
+    "**/bin",
+    "**/obj"
+  ],
   "rules": [
     "Install Vitreous and Vitreous.SourceGeneration in the host (startup) project. Class libraries reference Vitreous only; the generator in the host finds their handlers at build time.",
     "Register with the generated builder.Services.AddVitreousHandlers(), then add pipeline behaviors with AddVitreousBehavior(typeof(MyBehavior<,>)).",
