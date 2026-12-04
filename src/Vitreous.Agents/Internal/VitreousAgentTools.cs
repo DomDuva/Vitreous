@@ -82,6 +82,34 @@ internal sealed class VitreousAgentTools : IVitreousAgentTools
         return _byName.TryGetValue(name, out tool);
     }
 
+    public IReadOnlyList<AIFunction> ForRun(
+        string runId,
+        IReadOnlyDictionary<object, object?>? items = null,
+        Func<VitreousAgentToolDescriptor, bool>? predicate = null)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(runId);
+
+        var context = new Dictionary<object, object?>();
+        if (items is not null)
+        {
+            foreach (var (key, value) in items)
+                context[key] = value;
+        }
+        context[AgentToolCall.RunIdKey] = runId;
+
+        var result = new List<AIFunction>(Tools.Count);
+        foreach (var function in Tools)
+        {
+            var descriptor = _descriptors[function];
+            if (predicate is not null && !predicate(descriptor))
+                continue;
+
+            AIFunction scoped = new RunScopedFunction(_tools[descriptor.Name], context);
+            result.Add(descriptor.RequiresApproval ? new ApprovalRequiredAIFunction(scoped) : scoped);
+        }
+        return result;
+    }
+
     public async ValueTask<JsonElement?> PreviewAsync(
         FunctionCallContent call,
         IDictionary<object, object?>? context = null,
@@ -142,5 +170,20 @@ internal sealed class VitreousAgentTools : IVitreousAgentTools
             attribute.Tags ?? [],
             requiresApproval: options.RequireApprovalFor.Contains(risk),
             ToolSchema.Create(requestType, options.JsonSerializerOptions, registration.Docs));
+    }
+}
+
+/// <summary>A tool that adds the run's values to the context of every call.</summary>
+internal sealed class RunScopedFunction(VitreousAgentTool tool, IReadOnlyDictionary<object, object?> context)
+    : DelegatingAIFunction(tool)
+{
+    protected override ValueTask<object?> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
+    {
+        var merged = arguments.Context is { } existing ? new Dictionary<object, object?>(existing) : new Dictionary<object, object?>();
+        foreach (var (key, value) in context)
+            merged.TryAdd(key, value);
+
+        arguments.Context = merged;
+        return base.InvokeCoreAsync(arguments, cancellationToken);
     }
 }

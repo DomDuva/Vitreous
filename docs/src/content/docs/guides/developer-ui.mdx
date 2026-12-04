@@ -70,6 +70,8 @@ Every command, query, notification, and stream query dispatch is traced automati
 | Logs | All `ILogger` calls emitted inside the handler during the dispatch |
 | Timestamp | Wall-clock time when the dispatch began |
 
+A dispatch that runs for an [agent tool](/Vitreous/guides/agent-tools/) call also records the call: the tool, its risk level, the call id, the run id and whether it was a dry run. The **Agent** filter groups those dispatches by run and then by tool call, with the sends a handler made under its call, and calls whose handler never ran (bad arguments, or over a budget) shown as `(not run)`.
+
 Stream query traces include additional fields:
 
 | Field | Description |

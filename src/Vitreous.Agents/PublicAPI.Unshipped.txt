@@ -49,6 +49,7 @@
 [VITAGENTS001]Vitreous.Agents.IAgentToolAuditSink.WriteAsync(Vitreous.Agents.AgentToolAuditEntry! entry, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
 [VITAGENTS001]Vitreous.Agents.IVitreousAgentTools
 [VITAGENTS001]Vitreous.Agents.IVitreousAgentTools.Descriptors.get -> System.Collections.Generic.IReadOnlyList<Vitreous.Agents.VitreousAgentToolDescriptor!>!
+[VITAGENTS001]Vitreous.Agents.IVitreousAgentTools.ForRun(string! runId, System.Collections.Generic.IReadOnlyDictionary<object!, object?>? items = null, System.Func<Vitreous.Agents.VitreousAgentToolDescriptor!, bool>? predicate = null) -> System.Collections.Generic.IReadOnlyList<Microsoft.Extensions.AI.AIFunction!>!
 [VITAGENTS001]Vitreous.Agents.IVitreousAgentTools.GetTools(System.Func<Vitreous.Agents.VitreousAgentToolDescriptor!, bool>! predicate) -> System.Collections.Generic.IReadOnlyList<Microsoft.Extensions.AI.AIFunction!>!
 [VITAGENTS001]Vitreous.Agents.IVitreousAgentTools.PreviewAsync(Microsoft.Extensions.AI.FunctionCallContent! call, System.Collections.Generic.IDictionary<object!, object?>? context = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Text.Json.JsonElement?>
 [VITAGENTS001]Vitreous.Agents.IVitreousAgentTools.Tools.get -> System.Collections.Generic.IReadOnlyList<Microsoft.Extensions.AI.AIFunction!>!

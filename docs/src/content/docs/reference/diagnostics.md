@@ -1,6 +1,6 @@
 ---
 title: Diagnostics
-description: The build-time diagnostics VIT001, VIT002 and VIT003 reported by the source generator, with the cause and the fix for each.
+description: The build-time diagnostics VIT001 to VIT008 reported by the source generator, with the cause and the fix for each.
 sidebar:
   order: 2
 ---
@@ -12,6 +12,13 @@ sidebar:
 | [`VIT001`](#vit001) | Warning | No Vitreous handler found |
 | [`VIT002`](#vit002) | Error | Multiple Vitreous handlers found |
 | [`VIT003`](#vit003) | Warning | Missing `[EnumeratorCancellation]` on stream handler |
+| [`VIT004`](#vit004) | Error | Type cannot be an agent tool |
+| [`VIT005`](#vit005) | Error | Duplicate agent tool name |
+| [`VIT006`](#vit006) | Error | Invalid agent tool name |
+| [`VIT007`](#vit007) | Warning | Agent tool has no description |
+| [`VIT008`](#vit008) | Warning | Agent tool parameter has no usable schema |
+
+`VIT004` to `VIT008` are only reported when the project references [`Vitreous.Agents`](/Vitreous/guides/agent-tools/).
 
 ## VIT001
 
@@ -48,3 +55,44 @@ protected override async IAsyncEnumerable<OrderDto> Stream(
 ```
 
 See [Stream query handlers](/Vitreous/concepts/handlers/#stream-query-handlers).
+
+## VIT004
+
+**'`X`' cannot be an agent tool:** followed by the reason.
+
+**Cause.** `[AgentTool]` is on a type that is abstract, generic, not accessible to the generated code, a notification or a stream query, or that implements none (or more than one) of `ICommand`, `ICommand<TResult>` and `IQuery<TResult>`.
+
+**Fix.** Put `[AgentTool]` on a concrete, non-generic `public` or `internal` command or query. To let an agent read a stream, add a query that returns a list.
+
+## VIT005
+
+**Two or more agent tools are named '`name`'**: followed by the types. Give each a unique name with `[AgentTool("...")]`.
+
+**Cause.** The model calls a tool by its name, so two tools can't share one. Names come from the attribute or from the type name (`GetOrderQuery` and `GetOrderCommand` both become `get_order`), also across referenced projects.
+
+**Fix.** Name one of them: `[AgentTool("get_order_details")]`.
+
+## VIT006
+
+**'`name`' (`X`) is not a valid agent tool name**: use 1 to 64 letters, digits, underscores or hyphens.
+
+**Cause.** OpenAI, Anthropic and Gemini reject other function names, so a run with that tool would fail.
+
+**Fix.** Choose a name such as `k8s_restart_deployment`.
+
+## VIT007
+
+**Agent tool '`name`' (`X`) has no description.** Add an XML doc `<summary>`, a `[Description]` or `AgentTool.Description`.
+
+**Cause.** The model reads the description to decide what the tool does and when to call it. Without one it can only guess from the name.
+
+**Fix.** Add a `/// <summary>` to the message that says what the tool does and when to use it, and `<param>` tags for its arguments. The generator reads them even when the project has no XML documentation file.
+
+## VIT008
+
+**Parameter '`p`' of agent tool '`name`' has type '`T`', which tells the model nothing about the value to send.**
+
+**Cause.** A parameter is typed `object`, which has an empty JSON schema, or is a dictionary with non-string keys, whose keys have no schema. The model has to guess what to send.
+
+**Fix.** Use a concrete type: a record, an enum, a primitive, or a dictionary with `string` keys.
+
