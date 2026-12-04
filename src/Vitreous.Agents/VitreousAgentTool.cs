@@ -56,4 +56,7 @@ public abstract class VitreousAgentTool : AIFunction
 
     /// <inheritdoc/>
     public override IReadOnlyDictionary<string, object?> AdditionalProperties => _additionalProperties;
+
+    // One call: budget, binding, the send, and the audit. Previews pass dryRun: true.
+    internal abstract ValueTask<JsonElement> RunAsync(AIFunctionArguments arguments, bool dryRun, CancellationToken cancellationToken);
 }

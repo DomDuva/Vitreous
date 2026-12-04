@@ -13,6 +13,13 @@ public sealed class AgentToolCall
     /// </summary>
     public const string CallIdKey = "vitreous.callId";
 
+    /// <summary>
+    /// The key in <see cref="AIFunctionArguments.Context"/> under which a host can pass the id of
+    /// the agent run. It becomes <see cref="RunId"/>, and per-run budgets
+    /// (<see cref="AgentToolBudget.MaxCallsPerRun"/>) count calls by it.
+    /// </summary>
+    public const string RunIdKey = "vitreous.runId";
+
     private static readonly AsyncLocal<AgentToolCall?> _current = new();
 
     internal AgentToolCall(
@@ -23,6 +30,7 @@ public sealed class AgentToolCall
     {
         Tool     = tool;
         CallId   = callId;
+        RunId    = items.TryGetValue(RunIdKey, out var runId) ? runId as string : null;
         IsDryRun = isDryRun;
         Items    = items;
     }
@@ -46,8 +54,15 @@ public sealed class AgentToolCall
     public string? CallId { get; }
 
     /// <summary>
-    /// Whether the handler should report what it would do without doing it. Only set for tools
-    /// with <see cref="AgentToolAttribute.SupportsDryRun"/>.
+    /// The id of the agent run, when the host passed it in <see cref="AIFunctionArguments.Context"/>
+    /// under <see cref="RunIdKey"/>.
+    /// </summary>
+    public string? RunId { get; }
+
+    /// <summary>
+    /// Whether the handler should report what it would do without doing it. Only set by
+    /// <see cref="IVitreousAgentTools.PreviewAsync"/>, which only runs tools with
+    /// <see cref="AgentToolAttribute.SupportsDryRun"/>.
     /// </summary>
     public bool IsDryRun { get; }
 

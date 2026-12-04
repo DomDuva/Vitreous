@@ -26,10 +26,13 @@
     <!-- FunctionInvokingChatClient for the end-to-end test, and Agent Framework for the approval round trip. -->
     <PackageReference Include="Microsoft.Extensions.AI" />
     <PackageReference Include="Microsoft.Agents.AI.Harness" />
+    <!-- A cached read-only tool, for the audit's cache hit. -->
+    <PackageReference Include="Microsoft.Extensions.Caching.Memory" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="../../src/Vitreous.Agents/Vitreous.Agents.csproj" />
+    <ProjectReference Include="../../src/Vitreous.Caching/Vitreous.Caching.csproj" />
     <ProjectReference Include="../Vitreous.AgentsTests.InvalidTools/Vitreous.AgentsTests.InvalidTools.csproj" />
     <ProjectReference Include="../../src/Vitreous.SourceGeneration/Vitreous.SourceGeneration.csproj"
                       OutputItemType="Analyzer"

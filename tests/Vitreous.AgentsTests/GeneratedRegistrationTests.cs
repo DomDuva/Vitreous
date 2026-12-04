@@ -35,7 +35,7 @@ public sealed class GeneratedRegistrationTests
         using var provider = Generated();
 
         provider.GetRequiredService<IVitreousAgentTools>().Tools.Select(t => t.Name)
-            .Should().Equal("delete_order", "explode", "get_order", "ship_order", "wait_forever", "who_am_i");
+            .Should().Equal("connect_database", "delete_order", "explode", "get_order", "get_price", "get_quote", "scale_deployment", "ship_order", "wait_forever", "who_am_i");
     }
 
     [Fact]

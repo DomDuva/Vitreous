@@ -6,20 +6,23 @@ namespace Vitreous.Agents.Internal;
 internal sealed class VitreousAgentTools : IVitreousAgentTools
 {
     private readonly Dictionary<string, AIFunction> _byName;
+    private readonly Dictionary<string, VitreousAgentTool> _tools;
     private readonly Dictionary<AIFunction, VitreousAgentToolDescriptor> _descriptors;
 
     public VitreousAgentTools(
         IEnumerable<AgentToolRegistration> registrations,
         VitreousAgentToolOptions options,
         IServiceScopeFactory scopeFactory,
-        ILoggerFactory loggerFactory)
+        ILoggerFactory loggerFactory,
+        TimeProvider timeProvider)
     {
         ValidateApprovalPolicy(options);
 
         var logger  = loggerFactory.CreateLogger("Vitreous.Agents");
-        var runtime = new AgentToolRuntime(scopeFactory, options.JsonSerializerOptions, logger);
+        var runtime = new AgentToolRuntime(scopeFactory, options.JsonSerializerOptions, timeProvider, logger);
 
         _byName      = new Dictionary<string, AIFunction>(StringComparer.Ordinal);
+        _tools       = new Dictionary<string, VitreousAgentTool>(StringComparer.Ordinal);
         _descriptors = new Dictionary<AIFunction, VitreousAgentToolDescriptor>();
         var requestTypes = new Dictionary<Type, string>();
 
@@ -37,12 +40,22 @@ internal sealed class VitreousAgentTools : IVitreousAgentTools
                     $"{registration.RequestType}. Give one of them a name with [AgentTool(\"...\")].");
             }
 
-            var tool = registration.CreateTool(descriptor, runtime);
+            var budget = options.Budgets.TryGetValue(descriptor.Name, out var own) ? own : options.DefaultBudget;
+            var tool = registration.CreateTool(descriptor, runtime, ToolBudget.Create(descriptor.Name, budget, timeProvider, logger));
             AIFunction function = descriptor.RequiresApproval ? new ApprovalRequiredAIFunction(tool) : tool;
 
             _byName[descriptor.Name] = function;
+            _tools[descriptor.Name]  = tool;
             _descriptors[function]   = descriptor;
             requestTypes[registration.RequestType] = descriptor.Name;
+        }
+
+        var unknownBudgets = options.Budgets.Keys.Where(name => !_byName.ContainsKey(name)).OrderBy(n => n, StringComparer.Ordinal).ToArray();
+        if (unknownBudgets.Length > 0)
+        {
+            throw new InvalidOperationException(
+                $"VitreousAgentToolOptions.Budgets has entries for tools that do not exist: {string.Join(", ", unknownBudgets)}. " +
+                $"The tools are: {string.Join(", ", _byName.Keys.OrderBy(n => n, StringComparer.Ordinal))}.");
         }
 
         Tools       = _byName.Values.OrderBy(t => t.Name, StringComparer.Ordinal).ToArray();
@@ -67,6 +80,27 @@ internal sealed class VitreousAgentTools : IVitreousAgentTools
     {
         ArgumentNullException.ThrowIfNull(name);
         return _byName.TryGetValue(name, out tool);
+    }
+
+    public async ValueTask<JsonElement?> PreviewAsync(
+        FunctionCallContent call,
+        IDictionary<object, object?>? context = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(call);
+
+        if (!_tools.TryGetValue(call.Name, out var tool))
+            throw new ArgumentException($"No agent tool is named '{call.Name}'.", nameof(call));
+
+        if (!tool.Descriptor.SupportsDryRun)
+            return null;
+
+        var items = context is null ? new Dictionary<object, object?>() : new Dictionary<object, object?>(context);
+        if (!string.IsNullOrEmpty(call.CallId))
+            items.TryAdd(AgentToolCall.CallIdKey, call.CallId);
+
+        var arguments = new AIFunctionArguments(call.Arguments ?? new Dictionary<string, object?>()) { Context = items };
+        return await tool.RunAsync(arguments, dryRun: true, cancellationToken).ConfigureAwait(false);
     }
 
     private static void ValidateApprovalPolicy(VitreousAgentToolOptions options)

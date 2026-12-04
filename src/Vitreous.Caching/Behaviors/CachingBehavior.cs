@@ -55,7 +55,7 @@ public sealed class CachingBehavior<TMessage, TResult> : IPipelineBehavior<TMess
         CancellationToken ct = default)
     {
         if (message is not ICacheableQuery<TResult> cacheable)
-            return await next(message, ct);
+            return VitreousContext.Current is null ? await next(message, ct) : await NextWithoutAnnotations(message, next, ct);
 
         var key = cacheable.CacheKey;
 
@@ -144,6 +144,27 @@ public sealed class CachingBehavior<TMessage, TResult> : IPipelineBehavior<TMess
         }
     }
 
+    /// <summary>
+    /// Runs the rest of the pipeline with <see cref="VitreousContext.Current"/> hidden, so a cached
+    /// query the handler sends can't mark this dispatch as a cache hit.
+    /// </summary>
+    private static async ValueTask<Result<TResult>> NextWithoutAnnotations(
+        TMessage message,
+        MessageHandlerDelegate<TMessage, TResult> next,
+        CancellationToken ct)
+    {
+        var annotations = VitreousContext.Current;
+        VitreousContext.Current = null;
+        try
+        {
+            return await next(message, ct);
+        }
+        finally
+        {
+            VitreousContext.Current = annotations;
+        }
+    }
+
     private async ValueTask<Result<TResult>> LoadAndStoreAsync(
         TMessage message,
         MessageHandlerDelegate<TMessage, TResult> next,
@@ -152,7 +173,7 @@ public sealed class CachingBehavior<TMessage, TResult> : IPipelineBehavior<TMess
     {
         // ── Handler ───────────────────────────────────────────────────────────
         VitreousCachingTelemetry.RecordRequest("miss", s_messageType);
-        var result = await next(message, ct);
+        var result = await NextWithoutAnnotations(message, next, ct);
 
         // ── Cache write (success only) ─────────────────────────────────────────
         if (result.IsSuccess && result.Value is not null)

@@ -67,7 +67,11 @@ public static class VitreousAgentToolsServiceCollectionExtensions
             sp.GetServices<AgentToolRegistration>(),
             sp.GetRequiredService<VitreousAgentToolOptions>(),
             sp.GetRequiredService<IServiceScopeFactory>(),
-            sp.GetService<ILoggerFactory>() ?? NullLoggerFactory.Instance));
+            sp.GetService<ILoggerFactory>() ?? NullLoggerFactory.Instance,
+            sp.GetService<TimeProvider>() ?? TimeProvider.System));
+
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IAgentToolAuditSink, LoggingAuditSink>(
+            sp => new LoggingAuditSink(sp.GetService<ILoggerFactory>() ?? NullLoggerFactory.Instance)));
 
         return services;
     }

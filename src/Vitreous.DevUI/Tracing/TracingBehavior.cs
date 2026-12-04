@@ -46,7 +46,9 @@ public sealed class TracingBehavior<TMessage, TResult> : IPipelineBehavior<TMess
         TraceLoggerProvider.Current = traceCtx;
 
         // Set up pipeline annotations so inner behaviors can signal metadata back to us
-        // (e.g. CachingBehavior marks IsCacheHit = true on a cache hit).
+        // (e.g. CachingBehavior marks IsCacheHit = true on a cache hit). An outer caller's
+        // annotations (an agent tool call) are restored afterwards and get the cache hit too.
+        var outer = VitreousContext.Current;
         var annotations = new PipelineAnnotations();
         VitreousContext.Current = annotations;
 
@@ -74,7 +76,9 @@ public sealed class TracingBehavior<TMessage, TResult> : IPipelineBehavior<TMess
         finally
         {
             TraceLoggerProvider.Current = null;
-            VitreousContext.Current     = null;
+            VitreousContext.Current     = outer;
+            if (outer is not null && annotations.IsCacheHit)
+                outer.IsCacheHit = true;
         }
 
         sw.Stop();

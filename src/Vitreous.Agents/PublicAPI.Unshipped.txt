@@ -11,17 +11,46 @@
 [VITAGENTS001]Vitreous.Agents.AgentToolAttribute.SupportsDryRun.set -> void
 [VITAGENTS001]Vitreous.Agents.AgentToolAttribute.Tags.get -> string![]?
 [VITAGENTS001]Vitreous.Agents.AgentToolAttribute.Tags.set -> void
+[VITAGENTS001]Vitreous.Agents.AgentToolAuditEntry
+[VITAGENTS001]Vitreous.Agents.AgentToolAuditEntry.Arguments.get -> System.Text.Json.JsonElement
+[VITAGENTS001]Vitreous.Agents.AgentToolAuditEntry.CallId.get -> string?
+[VITAGENTS001]Vitreous.Agents.AgentToolAuditEntry.Duration.get -> System.TimeSpan
+[VITAGENTS001]Vitreous.Agents.AgentToolAuditEntry.ErrorCode.get -> string?
+[VITAGENTS001]Vitreous.Agents.AgentToolAuditEntry.IsCacheHit.get -> bool
+[VITAGENTS001]Vitreous.Agents.AgentToolAuditEntry.IsDryRun.get -> bool
+[VITAGENTS001]Vitreous.Agents.AgentToolAuditEntry.Items.get -> System.Collections.Generic.IReadOnlyDictionary<object!, object?>!
+[VITAGENTS001]Vitreous.Agents.AgentToolAuditEntry.Outcome.get -> Vitreous.Agents.AgentToolOutcome
+[VITAGENTS001]Vitreous.Agents.AgentToolAuditEntry.RunId.get -> string?
+[VITAGENTS001]Vitreous.Agents.AgentToolAuditEntry.StartedAt.get -> System.DateTimeOffset
+[VITAGENTS001]Vitreous.Agents.AgentToolAuditEntry.Tool.get -> Vitreous.Agents.VitreousAgentToolDescriptor!
+[VITAGENTS001]Vitreous.Agents.AgentToolBudget
+[VITAGENTS001]Vitreous.Agents.AgentToolBudget.AgentToolBudget() -> void
+[VITAGENTS001]Vitreous.Agents.AgentToolBudget.MaxCallsPerMinute.get -> int?
+[VITAGENTS001]Vitreous.Agents.AgentToolBudget.MaxCallsPerMinute.init -> void
+[VITAGENTS001]Vitreous.Agents.AgentToolBudget.MaxCallsPerRun.get -> int?
+[VITAGENTS001]Vitreous.Agents.AgentToolBudget.MaxCallsPerRun.init -> void
 [VITAGENTS001]Vitreous.Agents.AgentToolCall
 [VITAGENTS001]Vitreous.Agents.AgentToolCall.CallId.get -> string?
 [VITAGENTS001]Vitreous.Agents.AgentToolCall.IsDryRun.get -> bool
 [VITAGENTS001]Vitreous.Agents.AgentToolCall.Items.get -> System.Collections.Generic.IReadOnlyDictionary<object!, object?>!
+[VITAGENTS001]Vitreous.Agents.AgentToolCall.RunId.get -> string?
 [VITAGENTS001]Vitreous.Agents.AgentToolCall.Tool.get -> Vitreous.Agents.VitreousAgentToolDescriptor!
 [VITAGENTS001]Vitreous.Agents.AgentToolKind
 [VITAGENTS001]Vitreous.Agents.AgentToolKind.Command = 0 -> Vitreous.Agents.AgentToolKind
 [VITAGENTS001]Vitreous.Agents.AgentToolKind.Query = 1 -> Vitreous.Agents.AgentToolKind
+[VITAGENTS001]Vitreous.Agents.AgentToolOutcome
+[VITAGENTS001]Vitreous.Agents.AgentToolOutcome.BudgetExceeded = 3 -> Vitreous.Agents.AgentToolOutcome
+[VITAGENTS001]Vitreous.Agents.AgentToolOutcome.Canceled = 5 -> Vitreous.Agents.AgentToolOutcome
+[VITAGENTS001]Vitreous.Agents.AgentToolOutcome.Failed = 1 -> Vitreous.Agents.AgentToolOutcome
+[VITAGENTS001]Vitreous.Agents.AgentToolOutcome.Faulted = 4 -> Vitreous.Agents.AgentToolOutcome
+[VITAGENTS001]Vitreous.Agents.AgentToolOutcome.InvalidArguments = 2 -> Vitreous.Agents.AgentToolOutcome
+[VITAGENTS001]Vitreous.Agents.AgentToolOutcome.Succeeded = 0 -> Vitreous.Agents.AgentToolOutcome
+[VITAGENTS001]Vitreous.Agents.IAgentToolAuditSink
+[VITAGENTS001]Vitreous.Agents.IAgentToolAuditSink.WriteAsync(Vitreous.Agents.AgentToolAuditEntry! entry, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
 [VITAGENTS001]Vitreous.Agents.IVitreousAgentTools
 [VITAGENTS001]Vitreous.Agents.IVitreousAgentTools.Descriptors.get -> System.Collections.Generic.IReadOnlyList<Vitreous.Agents.VitreousAgentToolDescriptor!>!
 [VITAGENTS001]Vitreous.Agents.IVitreousAgentTools.GetTools(System.Func<Vitreous.Agents.VitreousAgentToolDescriptor!, bool>! predicate) -> System.Collections.Generic.IReadOnlyList<Microsoft.Extensions.AI.AIFunction!>!
+[VITAGENTS001]Vitreous.Agents.IVitreousAgentTools.PreviewAsync(Microsoft.Extensions.AI.FunctionCallContent! call, System.Collections.Generic.IDictionary<object!, object?>? context = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Text.Json.JsonElement?>
 [VITAGENTS001]Vitreous.Agents.IVitreousAgentTools.Tools.get -> System.Collections.Generic.IReadOnlyList<Microsoft.Extensions.AI.AIFunction!>!
 [VITAGENTS001]Vitreous.Agents.IVitreousAgentTools.TryGetTool(string! name, out Microsoft.Extensions.AI.AIFunction? tool) -> bool
 [VITAGENTS001]Vitreous.Agents.Internal.GeneratedAgentToolDocs
@@ -48,12 +77,16 @@
 [VITAGENTS001]Vitreous.Agents.VitreousAgentToolOptions
 [VITAGENTS001]Vitreous.Agents.VitreousAgentToolOptions.AllowUnattendedDestructive.get -> bool
 [VITAGENTS001]Vitreous.Agents.VitreousAgentToolOptions.AllowUnattendedDestructive.set -> void
+[VITAGENTS001]Vitreous.Agents.VitreousAgentToolOptions.Budgets.get -> System.Collections.Generic.IDictionary<string!, Vitreous.Agents.AgentToolBudget!>!
+[VITAGENTS001]Vitreous.Agents.VitreousAgentToolOptions.DefaultBudget.get -> Vitreous.Agents.AgentToolBudget!
+[VITAGENTS001]Vitreous.Agents.VitreousAgentToolOptions.DefaultBudget.set -> void
 [VITAGENTS001]Vitreous.Agents.VitreousAgentToolOptions.JsonSerializerOptions.get -> System.Text.Json.JsonSerializerOptions!
 [VITAGENTS001]Vitreous.Agents.VitreousAgentToolOptions.JsonSerializerOptions.set -> void
 [VITAGENTS001]Vitreous.Agents.VitreousAgentToolOptions.RequireApprovalFor.get -> System.Collections.Generic.ISet<Vitreous.Agents.ToolRisk>!
 [VITAGENTS001]Vitreous.Agents.VitreousAgentToolOptions.VitreousAgentToolOptions() -> void
 [VITAGENTS001]Vitreous.Agents.VitreousAgentToolsServiceCollectionExtensions
 [VITAGENTS001]const Vitreous.Agents.AgentToolCall.CallIdKey = "vitreous.callId" -> string!
+[VITAGENTS001]const Vitreous.Agents.AgentToolCall.RunIdKey = "vitreous.runId" -> string!
 [VITAGENTS001]const Vitreous.Agents.VitreousAgentTool.DryRunPropertyKey = "vitreous.dryRun" -> string!
 [VITAGENTS001]const Vitreous.Agents.VitreousAgentTool.RiskPropertyKey = "vitreous.risk" -> string!
 [VITAGENTS001]override Vitreous.Agents.VitreousAgentTool.AdditionalProperties.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object?>!

@@ -39,4 +39,33 @@ public sealed class TracingBehaviorGateTests
 
         store.GetAll().Should().ContainSingle().Which.SerializedOutput.Should().Be("42");
     }
+
+    [Fact]
+    public async Task Active_RestoresTheOuterAnnotationsAndPassesTheCacheHitUp()
+    {
+        var (store, serializer, state) = Parts();
+        state.IsActive = true;
+        var behavior = new TracingBehavior<Ping, int>(store, serializer, state);
+        var outer = new PipelineAnnotations();
+        VitreousContext.Current = outer;
+
+        try
+        {
+            await behavior.Handle(new Ping(), (_, _) =>
+            {
+                VitreousContext.Current.Should().NotBeSameAs(outer);
+                VitreousContext.Current!.IsCacheHit = true;   // as CachingBehavior does on a hit
+                return new ValueTask<Result<int>>(42);
+            });
+
+            VitreousContext.Current.Should().BeSameAs(outer);
+        }
+        finally
+        {
+            VitreousContext.Current = null;
+        }
+
+        outer.IsCacheHit.Should().BeTrue();
+        store.GetAll().Should().ContainSingle().Which.IsCacheHit.Should().BeTrue();
+    }
 }

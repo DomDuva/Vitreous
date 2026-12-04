@@ -788,8 +788,9 @@ jobs:
           check "open-generic behavior" 8 "$(curl -sf $base/stats | jq .dispatches)"
           check "stream" '["ship aot"]' "$(curl -sf $base/todos | jq -c 'map(.title)')"
 
-      # Agent tools: an Agent Framework HarnessAgent calls two handlers, one after an approval.
-      # The project has no XML documentation file, so the descriptions come from the generator.
+      # Agent tools: an Agent Framework HarnessAgent calls two handlers, one after an approval and a
+      # dry-run preview. The project has no XML documentation file, so the descriptions come from the
+      # generator. The audit masks the [Sensitive] reason, read through the source-generated JSON context.
       - name: Publish the agent tools sample
         run: dotnet publish samples/Vitreous.Sample.Agents -c Release -f ${{ matrix.tfm }} -r linux-x64 -o out/agents
 
@@ -800,7 +801,13 @@ jobs:
             "cancel_order (write, needs approval): Cancels an open order. The customer is refunded in full." \
             "number: The order number, like SO-1001." \
             "approval needed: cancel_order(number: SO-1001, reason: customer changed their mind)" \
-            "Order SO-1001 is cancelled and refunded." \
+            "preview: Would cancel SO-1001 and refund 42.50." \
+            'audit: cancel_order (dry run) Succeeded {"number":"SO-1001","reason":"***"}' \
+            'audit: cancel_order Succeeded {"number":"SO-1001","reason":"***"}' \
+            "Cancelled SO-1001 and refunded 42.50." \
             "SO-1001 is cancelled"; do
             grep -qF "$expected" agents.log || { echo "::error::missing from the output: $expected"; exit 1; }
           done
+          if grep "audit:" agents.log | grep -qF "changed their mind"; then
+            echo "::error::the audit shows a [Sensitive] value"; exit 1
+          fi

@@ -9,14 +9,20 @@ using Vitreous.Sample.Agents;
 
 var services = new ServiceCollection();
 services.AddSingleton<OrderBook>();
+services.AddSingleton<IAgentToolAuditSink, ConsoleAuditSink>();
 services.AddVitreousHandlers();     // generated: the handlers, and the [AgentTool] messages as tools
 services.AddVitreousAgentTools(options =>
+{
     options.JsonSerializerOptions = new JsonSerializerOptions
     {
         TypeInfoResolver            = JsonTypeInfoResolver.Combine(SampleJsonContext.Default, AIJsonUtilities.DefaultOptions.TypeInfoResolver),
         PropertyNamingPolicy        = JsonNamingPolicy.CamelCase,
         PropertyNameCaseInsensitive = true,
-    });
+    };
+
+    // A model stuck in a loop gets a BUDGET_EXCEEDED error instead of calling the tool again.
+    options.DefaultBudget = new AgentToolBudget { MaxCallsPerMinute = 30 };
+});
 
 await using var provider = services.BuildServiceProvider();
 var tools = provider.GetRequiredService<IVitreousAgentTools>();
@@ -54,6 +60,10 @@ var response = await agent.RunAsync("Cancel order SO-1001, the customer changed 
 var approval = response.Messages.SelectMany(m => m.Contents).OfType<ToolApprovalRequestContent>().Single();
 var call = (FunctionCallContent)approval.ToolCall;
 Console.WriteLine($"  approval needed: {call.Name}({string.Join(", ", call.Arguments!.Select(a => $"{a.Key}: {a.Value}"))})");
+
+// cancel_order supports a dry run, so the approval screen can show what it would do.
+var preview = await tools.PreviewAsync(call);
+Console.WriteLine($"  preview: {preview?.GetString()}");
 Console.WriteLine("  approved");
 
 response = await agent.RunAsync(new ChatMessage(ChatRole.User, [approval.CreateResponse(true)]), session);
