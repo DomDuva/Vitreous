@@ -1,0 +1,24 @@
+name: Refresh Context7
+
+# Context7 (context7.com) serves these docs to coding agents. It re-indexes a small library only
+# every few weeks, so ask for a refresh when a release ships. context7.json at the repo root says
+# what it indexes. Needs the CONTEXT7_API_KEY secret; without it the job is skipped.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    permissions: {}
+    env:
+      CONTEXT7_API_KEY: ${{ secrets.CONTEXT7_API_KEY }}
+    steps:
+      - name: Refresh /domduva/vitreous
+        if: env.CONTEXT7_API_KEY != ''
+        run: |
+          curl --fail-with-body -sS -X POST https://context7.com/api/v1/refresh \
+            -H "Authorization: Bearer $CONTEXT7_API_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{"libraryName": "/domduva/vitreous"}'
