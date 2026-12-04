@@ -23,7 +23,7 @@
     <PackageId>Vitreous.Templates</PackageId>
     <Title>Vitreous templates</Title>
     <Description>dotnet new templates for Vitreous: a minimal API, an MVC app, a Razor Pages app, a Blazor Web App, a gRPC service, a console app and a worker service in vertical slices, and a layered Clean Architecture solution, with validation, caching, a choice of databases, an optional Aspire AppHost, and tests. Item templates add a command, a query, a notification or a pipeline behavior.</Description>
-    <PackageTags>dotnet-new;templates;mediator;cqrs;vertical-slices;clean-architecture;ddd;minimal-api;mvc;razor-pages;blazor;grpc;console;worker;aspire;efcore</PackageTags>
+    <PackageTags>dotnet-new;templates;mediator;cqrs;vertical-slices;clean-architecture;ddd;minimal-api;mvc;razor-pages;blazor;grpc;console;worker;aspire;efcore;native-aot</PackageTags>
     <IsPackable>true</IsPackable>
     <PackageType>Template</PackageType>
     <IncludeBuildOutput>false</IncludeBuildOutput>

@@ -1,13 +1,13 @@
 ---
 title: Migrating from MediatR
-description: Swap the packages, map each MediatR type to its Vitreous equivalent, and move from exceptions to Results at your own pace.
+description: Move from MediatR to Vitreous for .NET. Swap the packages, map each MediatR type to its Vitreous equivalent, and move from exceptions to Results at your own pace.
 sidebar:
   order: 9
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
-Vitreous has the same building blocks as MediatR: requests with exactly one handler, notifications with any number of handlers, streams, and pipeline behaviors. Most of a migration is renaming types. The two changes that touch every handler are that requests split into commands and queries, and that handlers return `ValueTask<Result<T>>` instead of `Task<T>`.
+Vitreous for .NET has the same building blocks as MediatR: requests with exactly one handler, notifications with any number of handlers, streams, and pipeline behaviors. Most of a migration is renaming types. The two changes that touch every handler are that requests split into commands and queries, and that handlers return `ValueTask<Result<T>>` instead of `Task<T>`.
 
 ## Swap the packages
 

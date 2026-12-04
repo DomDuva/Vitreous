@@ -4,8 +4,8 @@
     <TargetFrameworks>$(VitreousTargetFrameworks)</TargetFrameworks>
     <RootNamespace>Vitreous</RootNamespace>
     <AssemblyName>Vitreous</AssemblyName>
-    <Description>A high-performance, source-generated in-process mediator for .NET with a first-class Result type.</Description>
-    <PackageTags>mediator;cqrs;result;dispatcher;source-generator;aot</PackageTags>
+    <Description>Vitreous for .NET: a source-generated, in-process mediator and MIT-licensed MediatR alternative for .NET 8, 9, 10 and 11. Commands, queries, notifications and stream queries, pipeline behaviors, a first-class Result type, OpenTelemetry and Native AOT, with no reflection at runtime.</Description>
+    <PackageTags>mediator;mediatr;mediatr-alternative;cqrs;result;dispatcher;source-generator;aot;native-aot;opentelemetry;clean-architecture;ddd</PackageTags>
     <IsPackable>true</IsPackable>
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>

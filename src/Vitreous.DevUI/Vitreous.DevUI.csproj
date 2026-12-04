@@ -4,8 +4,8 @@
     <TargetFrameworks>$(VitreousTargetFrameworks)</TargetFrameworks>
     <RootNamespace>Vitreous.DevUI</RootNamespace>
     <AssemblyName>Vitreous.DevUI</AssemblyName>
-    <Description>Developer UI for Vitreous — real-time command/query observability dashboard via Server-Sent Events.</Description>
-    <PackageTags>mediator;devtools;devui;sse;observability;dashboard</PackageTags>
+    <Description>An embedded developer dashboard for Vitreous, the source-generated mediator for .NET: live traces of every command, query and notification, with handler logs and cache hits, streamed over Server-Sent Events.</Description>
+    <PackageTags>mediator;cqrs;devtools;devui;sse;observability;dashboard;tracing</PackageTags>
     <IsPackable>true</IsPackable>
     <!-- Allow the ASP.NET Core framework ref; workloads may vary across environments -->
     <AllowMissingPrunePackageData>true</AllowMissingPrunePackageData>
