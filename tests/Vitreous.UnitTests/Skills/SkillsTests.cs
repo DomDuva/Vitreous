@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 namespace Vitreous.UnitTests.Skills;
 
 /// <summary>
-/// The agent skills in src/Vitreous/skills ship in the Vitreous package and tell coding agents which
+/// The agent skills in src/*/skills ship in the Vitreous packages and tell coding agents which
 /// API to call. Every Vitreous name they mention must be public API, so renaming or removing one
 /// fails here until the skills say the same. The names are checked against the PublicAPI files of
 /// every package.
@@ -12,30 +12,34 @@ namespace Vitreous.UnitTests.Skills;
 public sealed partial class SkillsTests
 {
     // Interfaces the skills name that aren't Vitreous API: the app's own types and BCL, EF Core and
-    // ASP.NET Core types. A new one goes here only if it isn't Vitreous.
+    // ASP.NET Core and Microsoft.Extensions.AI types. A new one goes here only if it isn't Vitreous.
     private static readonly HashSet<string> KnownExternalTypes =
     [
-        "IAppDbContext", "IClock", "IConfiguration", "IDictionary", "IDs", "IEmailSender",
+        "IAppDbContext", "IChatClient", "IClock", "IConfiguration", "IDictionary", "IDs", "IEmailSender",
         "IEntityTypeConfiguration", "IHasDomainEvents", "IOrderRepository", "IReadOnlyCollection", "IRepository",
         "IResult",
     ];
 
-    private static readonly string SkillsDirectory = Path.Combine(RepoRoot(), "src", "Vitreous", "skills");
+    // Skill name → its folder, across every package that ships skills (src/<package>/skills/<skill>).
+    private static readonly Dictionary<string, string> SkillDirectories = Directory
+        .GetDirectories(Path.Combine(RepoRoot(), "src"))
+        .Select(package => Path.Combine(package, "skills"))
+        .Where(Directory.Exists)
+        .SelectMany(Directory.GetDirectories)
+        .Where(dir => !Path.GetFileName(dir).StartsWith('.'))
+        .ToDictionary(dir => Path.GetFileName(dir)!, dir => dir);
 
     private static readonly string PublicApi = string.Join('\n', Directory
         .GetFiles(Path.Combine(RepoRoot(), "src"), "PublicAPI.*.txt", SearchOption.AllDirectories)
         .Select(File.ReadAllText));
 
-    public static TheoryData<string> Skills() => new(Directory.GetDirectories(SkillsDirectory)
-        .Select(Path.GetFileName)
-        .Where(name => !name!.StartsWith('.'))
-        .Order()!);
+    public static TheoryData<string> Skills() => new(SkillDirectories.Keys.Order());
 
     [Theory]
     [MemberData(nameof(Skills))]
     public void A_skill_is_named_after_its_folder_and_has_a_description(string skill)
     {
-        var text = File.ReadAllText(Path.Combine(SkillsDirectory, skill, "SKILL.md"));
+        var text = File.ReadAllText(Path.Combine(SkillDirectories[skill], "SKILL.md"));
         var frontMatter = FrontMatter().Match(text);
 
         frontMatter.Success.Should().BeTrue("SKILL.md starts with front matter holding name and description");
@@ -72,7 +76,7 @@ public sealed partial class SkillsTests
     [MemberData(nameof(Skills))]
     public void Links_between_skill_files_resolve(string skill)
     {
-        var directory = Path.Combine(SkillsDirectory, skill);
+        var directory = SkillDirectories[skill];
         var broken = Files(skill)
             .SelectMany(file => RelativeLink().Matches(File.ReadAllText(file))
                 .Select(m => m.Groups["path"].Value)
@@ -94,7 +98,7 @@ public sealed partial class SkillsTests
         .ToList();
 
     private static IEnumerable<string> Files(string skill) =>
-        Directory.GetFiles(Path.Combine(SkillsDirectory, skill), "*.md", SearchOption.AllDirectories);
+        Directory.GetFiles(SkillDirectories[skill], "*.md", SearchOption.AllDirectories);
 
     private static string RepoRoot([CallerFilePath] string path = "")
     {

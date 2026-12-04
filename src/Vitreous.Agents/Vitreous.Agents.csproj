@@ -28,4 +28,12 @@
     <None Include="..\..\README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 
+  <!--
+    The vitreous-agent-tools skill, at skills/<skill>/SKILL.md in the package, where the
+    dotnet-package-skills tool looks for it. SkillsTests checks that the API it names exists.
+  -->
+  <ItemGroup>
+    <None Include="skills/**/*" Exclude="skills/.claude-plugin/**" Pack="true" PackagePath="skills/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
 </Project>

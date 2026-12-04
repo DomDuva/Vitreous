@@ -23,7 +23,21 @@
 <!--#if (UseDevUI) -->
     <PackageVersion Include="Vitreous.DevUI" Version="VITREOUS_VERSION" />
 <!--#endif -->
+<!--#if (UseAgents) -->
+    <PackageVersion Include="Vitreous.Agents" Version="VITREOUS_VERSION" />
+<!--#endif -->
+<!--#if (UseMcp) -->
+    <PackageVersion Include="Vitreous.Agents.Mcp" Version="VITREOUS_VERSION" />
+<!--#endif -->
   </ItemGroup>
+<!--#if (UseAgents) -->
+
+  <ItemGroup>
+    <!-- Agent Framework and the OpenAI-compatible chat client (OpenAI, Azure OpenAI, Ollama). -->
+    <PackageVersion Include="Microsoft.Agents.AI" Version="1.28.0" />
+    <PackageVersion Include="Microsoft.Extensions.AI.OpenAI" Version="10.11.0" />
+  </ItemGroup>
+<!--#endif -->
 <!--#if (UseHost) -->
 
   <ItemGroup>

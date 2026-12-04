@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- dotnet user-secrets set Model:ApiKey <key> keeps the key out of appsettings.json. -->
+    <UserSecretsId>6C1D9B2E-7A44-4F0E-9B13-52E8A0C4D704</UserSecretsId>
+    <!--
+      Experimental APIs this app opts in to: VITAGENTS001 (Vitreous.Agents), MEAI001 (approval in
+      Microsoft.Extensions.AI) and MAAI001 (parts of Agent Framework).
+    -->
+    <NoWarn>$(NoWarn);VITAGENTS001;MEAI001;MAAI001</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="Vitreous" />
+    <!-- Generates AddVitreousHandlers() and registers every [AgentTool] message, at compile time.
+         Build-time only, so PrivateAssets keeps it out of projects that reference this one. -->
+    <PackageReference Include="Vitreous.SourceGeneration" PrivateAssets="all" />
+    <PackageReference Include="Vitreous.Agents" />
+<!--#if (UseMcp) -->
+    <PackageReference Include="Vitreous.Agents.Mcp" />
+<!--#endif -->
+    <PackageReference Include="Microsoft.Agents.AI" />
+    <PackageReference Include="Microsoft.Extensions.AI.OpenAI" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

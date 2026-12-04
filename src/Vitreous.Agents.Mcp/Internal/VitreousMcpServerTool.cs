@@ -43,8 +43,7 @@ internal sealed class VitreousMcpServerTool : McpServerTool
         {
             [AgentToolCall.CallIdKey] = request.JsonRpcRequest.Id.ToString(),
         };
-        if (server.SessionId is { } sessionId)
-            context[AgentToolCall.RunIdKey] = sessionId;
+        context[AgentToolCall.RunIdKey] = RunId(server);
 
         if (_tool.Descriptor.RequiresApproval && _approvalMode == McpApprovalMode.Elicit)
         {
@@ -121,6 +120,14 @@ internal sealed class VitreousMcpServerTool : McpServerTool
             ? null
             : Error("APPROVAL_DENIED", "The user did not approve the call. Do not retry it unless the user asks you to.");
     }
+
+    // The run id is the MCP session id. Stdio and in-memory sessions have none, so each session
+    // gets its own id, kept with its options (the McpServer in a request context can be a wrapper
+    // made for that request), which keeps per-run budgets working there too.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<McpServerOptions, string> s_runIds = new();
+
+    private static string RunId(McpServer server) =>
+        server.SessionId ?? s_runIds.GetValue(server.ServerOptions, static _ => Guid.NewGuid().ToString("n"));
 
     private static Dictionary<string, object?> ToArguments(IDictionary<string, JsonElement>? arguments)
     {

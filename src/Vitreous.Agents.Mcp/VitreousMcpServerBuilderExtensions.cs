@@ -11,7 +11,8 @@ public static class VitreousMcpServerBuilderExtensions
     /// Serves every tool in <see cref="IVitreousAgentTools"/> as an MCP server tool: the same name,
     /// description and argument schema, the risk level as tool annotations, and the same JSON output.
     /// Each call goes through the agent tool, so budgets, the audit and telemetry apply. The MCP
-    /// session id is the run id (<see cref="AgentToolCall.RunIdKey"/>) and the request id is the call id.
+    /// session id is the run id (<see cref="AgentToolCall.RunIdKey"/>), or a generated id per session when
+    /// the transport has none (stdio), and the request id is the call id.
     /// </summary>
     /// <remarks>
     /// Register the tools with <c>AddVitreousAgentTools</c> as usual. MCP has no approval round

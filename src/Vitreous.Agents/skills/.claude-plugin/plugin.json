@@ -1,0 +1,21 @@
+{
+  "name": "vitreous-agents",
+  "description": "Agent skill for Vitreous.Agents: design commands and queries as tools for AI agents.",
+  "author": {
+    "name": "DomDuva",
+    "url": "https://github.com/DomDuva"
+  },
+  "homepage": "https://domduva.github.io/Vitreous/guides/agent-tools/",
+  "repository": "https://github.com/DomDuva/Vitreous",
+  "license": "MIT",
+  "keywords": [
+    "dotnet",
+    "csharp",
+    "mediator",
+    "ai-agents",
+    "agent-framework",
+    "mcp",
+    "tools"
+  ],
+  "skills": "."
+}

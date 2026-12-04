@@ -145,6 +145,21 @@ public sealed class McpToolTests
     }
 }
 
+public sealed class McpRunIdTests
+{
+    [Fact]
+    public async Task A_session_without_an_id_still_gets_one_run_id_for_budgets()
+    {
+        await using var host = await McpHost.StartAsync(configureTools: o => o.DefaultBudget = new AgentToolBudget { MaxCallsPerRun = 1 });
+
+        var first = await host.CallAsync("get_stock", new { sku = "SKU-1" });
+        var second = await host.CallAsync("get_stock", new { sku = "SKU-1" });
+
+        first.IsError.Should().BeFalse();
+        second.Output.GetProperty("error").GetString().Should().Be("BUDGET_EXCEEDED");
+    }
+}
+
 internal sealed class CapturingLoggerFactory : ILoggerFactory
 {
     private readonly List<string> _messages = [];
