@@ -37,7 +37,7 @@ public sealed class RegistrationTests
         services.AddVitreousAgentQuery<GetOrderQuery, OrderDto>();
         using var provider = services.BuildServiceProvider();
 
-        provider.GetRequiredService<IVitreousAgentTools>().Tools.Should().HaveCount(6);
+        provider.GetRequiredService<IVitreousAgentTools>().Tools.Should().HaveCount(10);
     }
 
     [Fact]

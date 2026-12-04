@@ -14,7 +14,8 @@ public sealed class DescriptorTests
     public void Scan_FindsEveryAgentToolAndNothingElse()
     {
         Tools().Descriptors.Select(d => d.Name).Should().Equal(
-            "delete_order", "explode", "get_order", "ship_order", "wait_forever", "who_am_i");
+            "connect_database", "delete_order", "explode", "get_order", "get_price", "get_quote",
+            "scale_deployment", "ship_order", "wait_forever", "who_am_i");
     }
 
     [Theory]
@@ -129,7 +130,7 @@ public sealed class DescriptorTests
         var tools = Tools();
 
         tools.GetTools(d => d.Risk == ToolRisk.Read).Select(t => t.Name)
-            .Should().Equal("explode", "get_order", "wait_forever", "who_am_i");
+            .Should().Equal("connect_database", "explode", "get_order", "get_price", "get_quote", "wait_forever", "who_am_i");
         tools.GetTools(d => d.Tags.Contains("shipping")).Select(t => t.Name).Should().Equal("ship_order");
         tools.TryGetTool("missing", out _).Should().BeFalse();
     }

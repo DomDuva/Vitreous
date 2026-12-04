@@ -44,6 +44,60 @@ public sealed class CachingBehaviorTests
         cache.SetCalls.Should().BeEmpty();
     }
 
+    // ── Pipeline annotations ──────────────────────────────────────────────────
+
+    [Fact]
+    public async Task Handle_CacheHit_MarksTheAnnotations()
+    {
+        var cache    = new FakeVitreousCache();
+        var behavior = CreateBehavior<GetItemQuery, string>(cache);
+        cache.Seed("item:1", "cached");
+        var annotations = new PipelineAnnotations();
+        VitreousContext.Current = annotations;
+
+        try
+        {
+            await behavior.Handle(new GetItemQuery(1), Handler<GetItemQuery, string>(_ => "fresh"), default);
+        }
+        finally
+        {
+            VitreousContext.Current = null;
+        }
+
+        annotations.IsCacheHit.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Handle_HidesTheAnnotationsFromTheHandler_SoNestedSendsCannotMarkThem()
+    {
+        var cache       = new FakeVitreousCache();
+        var annotations = new PipelineAnnotations();
+        var seen        = new List<PipelineAnnotations?>();
+        VitreousContext.Current = annotations;
+
+        try
+        {
+            await CreateBehavior<GetItemQuery, string>(cache).Handle(
+                new GetItemQuery(2),
+                Handler<GetItemQuery, string>(_ => { seen.Add(VitreousContext.Current); return "fresh"; }),
+                default);
+
+            await CreateBehavior<PlainQuery, string>(cache).Handle(
+                new PlainQuery(3),
+                Handler<PlainQuery, string>(_ => { seen.Add(VitreousContext.Current); return "plain"; }),
+                default);
+
+            VitreousContext.Current.Should().BeSameAs(annotations);
+        }
+        finally
+        {
+            VitreousContext.Current = null;
+        }
+
+        seen.Should().HaveCount(2).And.OnlyContain(a => a == null);
+        annotations.IsCacheHit.Should().BeFalse();
+    }
+
     // ── Cache miss → handler called, result stored ─────────────────────────────
 
     [Fact]

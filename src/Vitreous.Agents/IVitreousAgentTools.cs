@@ -23,4 +23,30 @@ public interface IVitreousAgentTools
 
     /// <summary>Finds a tool by name.</summary>
     bool TryGetTool(string name, [NotNullWhen(true)] out AIFunction? tool);
+
+    /// <summary>
+    /// Runs a call as a dry run, so an approval screen can show what it would do next to the request.
+    /// The handler sees <see cref="AgentToolCall.IsDryRun"/> and must report what it would do
+    /// without doing it.
+    /// </summary>
+    /// <remarks>
+    /// Only tools marked <see cref="AgentToolAttribute.SupportsDryRun"/> run; for others this returns
+    /// <see langword="null"/>. A preview needs no approval, is not counted against a budget, and is
+    /// audited with <see cref="AgentToolAuditEntry.IsDryRun"/> set. With Agent Framework, pass
+    /// <c>request.ToolCall as FunctionCallContent</c> from a <see cref="ToolApprovalRequestContent"/>.
+    /// </remarks>
+    /// <param name="call">The call to preview: the tool name, its arguments and the call id.</param>
+    /// <param name="context">
+    /// Values for <see cref="AgentToolCall.Items"/>, such as <see cref="AgentToolCall.RunIdKey"/>.
+    /// </param>
+    /// <param name="cancellationToken">Cancels the preview.</param>
+    /// <returns>
+    /// The tool output, in the same JSON shape as a real call, or <see langword="null"/> when the
+    /// tool does not support a dry run.
+    /// </returns>
+    /// <exception cref="ArgumentException">No tool has the call's name.</exception>
+    ValueTask<JsonElement?> PreviewAsync(
+        FunctionCallContent call,
+        IDictionary<object, object?>? context = null,
+        CancellationToken cancellationToken = default);
 }

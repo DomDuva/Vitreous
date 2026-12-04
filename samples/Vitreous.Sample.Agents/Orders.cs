@@ -15,9 +15,9 @@ public sealed record GetOrderQuery(string Number) : IQuery<OrderDto>;
 
 /// <summary>Cancels an open order. The customer is refunded in full.</summary>
 /// <param name="Number">The order number, like SO-1001.</param>
-/// <param name="Reason">Why the order is cancelled, in a few words.</param>
-[AgentTool(Risk = ToolRisk.Write)]
-public sealed record CancelOrderCommand(string Number, string Reason) : ICommand;
+/// <param name="Reason">Why the order is cancelled, in a few words. Can hold personal details, so the audit masks it.</param>
+[AgentTool(Risk = ToolRisk.Write, SupportsDryRun = true)]
+public sealed record CancelOrderCommand(string Number, [Sensitive] string Reason) : ICommand<string>;
 
 /// <summary>The sample's orders, in memory.</summary>
 public sealed class OrderBook
@@ -40,15 +40,29 @@ public sealed class GetOrderHandler(OrderBook orders) : IQueryHandler<GetOrderQu
             : Error.NotFound($"Order {query.Number} does not exist."));
 }
 
-public sealed class CancelOrderHandler(OrderBook orders) : ICommandHandler<CancelOrderCommand>
+public sealed class CancelOrderHandler(OrderBook orders) : ICommandHandler<CancelOrderCommand, string>
 {
-    public ValueTask<Result> Handle(CancelOrderCommand command, CancellationToken ct = default)
+    public ValueTask<Result<string>> Handle(CancelOrderCommand command, CancellationToken ct = default)
     {
-        if (orders.Find(command.Number) is not { Status: OrderStatus.Open })
-            return ValueTask.FromResult(Result.Fail(Error.Conflict($"Order {command.Number} is not open.")));
+        if (orders.Find(command.Number) is not { Status: OrderStatus.Open } order)
+            return ValueTask.FromResult<Result<string>>(Error.Conflict($"Order {command.Number} is not open."));
+
+        // A preview (IVitreousAgentTools.PreviewAsync) says what the call would do, and does nothing.
+        if (AgentToolCall.Current is { IsDryRun: true })
+            return ValueTask.FromResult<Result<string>>($"Would cancel {order.Number} and refund {order.Total:0.00}.");
 
         orders.Cancel(command.Number);
-        return ValueTask.FromResult(Result.Success);
+        return ValueTask.FromResult<Result<string>>($"Cancelled {order.Number} and refunded {order.Total:0.00}.");
+    }
+}
+
+/// <summary>Writes every tool call to the console. A real app would store them, for example in a database.</summary>
+public sealed class ConsoleAuditSink : IAgentToolAuditSink
+{
+    public ValueTask WriteAsync(AgentToolAuditEntry entry, CancellationToken cancellationToken)
+    {
+        Console.WriteLine($"  audit: {entry.Tool.Name}{(entry.IsDryRun ? " (dry run)" : "")} {entry.Outcome} {entry.Arguments.GetRawText()}");
+        return default;
     }
 }
 
@@ -57,4 +71,5 @@ public sealed class CancelOrderHandler(OrderBook orders) : ICommandHandler<Cance
 [JsonSerializable(typeof(GetOrderQuery))]
 [JsonSerializable(typeof(OrderDto))]
 [JsonSerializable(typeof(CancelOrderCommand))]
+[JsonSerializable(typeof(string))]
 internal sealed partial class SampleJsonContext : JsonSerializerContext;

@@ -7,15 +7,19 @@ namespace Vitreous.AgentsTests;
 /// <summary>Builds a container with the generated Vitreous handlers and the scanned agent tools.</summary>
 internal static class TestHost
 {
-    public static ServiceProvider Create(Action<VitreousAgentToolOptions>? configure = null, CapturingLoggerFactory? logs = null)
+    public static ServiceProvider Create(
+        Action<VitreousAgentToolOptions>? configure = null,
+        CapturingLoggerFactory? logs = null,
+        Action<IServiceCollection>? services = null)
     {
-        var services = new ServiceCollection();
-        services.AddSingleton<OrderStore>();
-        services.AddScoped<ScopedMarker>();
-        services.AddSingleton<ILoggerFactory>(logs ?? new CapturingLoggerFactory());
-        services.AddVitreousHandlers();
-        services.AddVitreousAgentTools(configure ?? (_ => { }), typeof(TestHost).Assembly);
-        return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
+        var collection = new ServiceCollection();
+        collection.AddSingleton<OrderStore>();
+        collection.AddScoped<ScopedMarker>();
+        collection.AddSingleton<ILoggerFactory>(logs ?? new CapturingLoggerFactory());
+        collection.AddVitreousHandlers();
+        collection.AddVitreousAgentTools(configure ?? (_ => { }), typeof(TestHost).Assembly);
+        services?.Invoke(collection);
+        return collection.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
     }
 
     /// <summary>
@@ -58,13 +62,21 @@ internal sealed class CapturingLoggerFactory : ILoggerFactory
         get { lock (_entries) return _entries.ToArray(); }
     }
 
-    public ILogger CreateLogger(string categoryName) => new Logger(this);
+    private readonly List<(string Category, LogLevel Level, string Message)> _categorized = [];
+
+    /// <summary>Every entry with its logger category.</summary>
+    public IReadOnlyList<(string Category, LogLevel Level, string Message)> Categorized
+    {
+        get { lock (_entries) return _categorized.ToArray(); }
+    }
+
+    public ILogger CreateLogger(string categoryName) => new Logger(this, categoryName);
 
     public void AddProvider(ILoggerProvider provider) { }
 
     public void Dispose() { }
 
-    private sealed class Logger(CapturingLoggerFactory owner) : ILogger
+    private sealed class Logger(CapturingLoggerFactory owner, string category) : ILogger
     {
         public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
 
@@ -72,8 +84,12 @@ internal sealed class CapturingLoggerFactory : ILoggerFactory
 
         public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
         {
+            var message = formatter(state, exception);
             lock (owner._entries)
-                owner._entries.Add((logLevel, formatter(state, exception), exception));
+            {
+                owner._entries.Add((logLevel, message, exception));
+                owner._categorized.Add((category, logLevel, message));
+            }
         }
     }
 }

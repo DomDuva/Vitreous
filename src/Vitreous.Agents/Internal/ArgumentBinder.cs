@@ -7,11 +7,12 @@ namespace Vitreous.Agents.Internal;
 /// <summary>Reads <see cref="AIFunctionArguments"/> into the tool's request type.</summary>
 internal static class ArgumentBinder
 {
-    /// <exception cref="JsonException">The arguments do not fit <typeparamref name="TRequest"/>.</exception>
-    public static TRequest Bind<TRequest>(
-        AIFunctionArguments? arguments,
-        JsonTypeInfo<TRequest> typeInfo,
-        JsonSerializerOptions options)
+    /// <summary>
+    /// Writes the arguments as one JSON object. The same bytes are bound to the request and, masked,
+    /// recorded in the audit entry.
+    /// </summary>
+    /// <exception cref="JsonException">An argument value cannot be written as JSON.</exception>
+    public static ReadOnlyMemory<byte> Write(AIFunctionArguments? arguments, JsonSerializerOptions options)
     {
         var buffer = new ArrayBufferWriter<byte>();
         using (var writer = new Utf8JsonWriter(buffer))
@@ -28,9 +29,13 @@ internal static class ArgumentBinder
             writer.WriteEndObject();
         }
 
-        return JsonSerializer.Deserialize(buffer.WrittenSpan, typeInfo)
-            ?? throw new JsonException("The arguments deserialized to null.");
+        return buffer.WrittenMemory;
     }
+
+    /// <exception cref="JsonException">The arguments do not fit <typeparamref name="TRequest"/>.</exception>
+    public static TRequest Bind<TRequest>(ReadOnlyMemory<byte> json, JsonTypeInfo<TRequest> typeInfo) =>
+        JsonSerializer.Deserialize(json.Span, typeInfo)
+            ?? throw new JsonException("The arguments deserialized to null.");
 
     // Chat clients usually pass JsonElement values parsed from the model's JSON; anything else
     // (a host building arguments by hand) is written with the configured options.

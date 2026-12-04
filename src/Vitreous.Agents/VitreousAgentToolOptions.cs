@@ -37,6 +37,29 @@ public sealed class VitreousAgentToolOptions
     /// </summary>
     public bool AllowUnattendedDestructive { get; set; }
 
+    /// <summary>
+    /// The call limits for every tool that has no entry in <see cref="Budgets"/>. Default: no limits.
+    /// </summary>
+    public AgentToolBudget DefaultBudget
+    {
+        get => _defaultBudget;
+        set => _defaultBudget = value ?? throw new ArgumentNullException(nameof(value));
+    }
+
+    /// <summary>
+    /// The call limits of single tools, by tool name. They replace <see cref="DefaultBudget"/> for
+    /// that tool. A name that matches no tool fails at startup.
+    /// </summary>
+    /// <example>
+    /// <code>
+    /// options.DefaultBudget = new AgentToolBudget { MaxCallsPerRun = 20 };
+    /// options.Budgets["k8s_restart_deployment"] = new AgentToolBudget { MaxCallsPerRun = 2, MaxCallsPerMinute = 5 };
+    /// </code>
+    /// </example>
+    public IDictionary<string, AgentToolBudget> Budgets { get; } = new Dictionary<string, AgentToolBudget>(StringComparer.Ordinal);
+
+    private AgentToolBudget _defaultBudget = new();
+
     internal static JsonSerializerOptions CreateDefaultJsonSerializerOptions() =>
         new(AIJsonUtilities.DefaultOptions)
         {

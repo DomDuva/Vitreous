@@ -18,7 +18,7 @@ internal sealed class ScriptedModel : IChatClient
         var results = messages.SelectMany(m => m.Contents).OfType<FunctionResultContent>().ToDictionary(r => r.CallId);
 
         var reply = results.TryGetValue("cancel-1", out var cancelled)
-            ? Text(Output(cancelled).TryGetProperty("ok", out _) ? "Order SO-1001 is cancelled and refunded." : "I could not cancel SO-1001.")
+            ? Text(Output(cancelled) is { ValueKind: JsonValueKind.String } done ? done.GetString()! : "I could not cancel SO-1001.")
             : results.TryGetValue("get-1", out var order)
                 ? Output(order).GetProperty("status").GetString() == "Open"
                     ? Call("cancel-1", "cancel_order", """{"number":"SO-1001","reason":"customer changed their mind"}""")
