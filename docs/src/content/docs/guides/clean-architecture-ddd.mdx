@@ -295,7 +295,7 @@ app.MapPost("/orders", async (CreateOrderRequest req, ISender sender, Cancellati
 
     if (result.IsFailure)
         return result.Error.Extensions?.GetValueOrDefault("failures") is IReadOnlyDictionary<string, string[]> failures
-            ? Results.ValidationProblem(failures)
+            ? Results.ValidationProblem(failures.ToDictionary()) // .NET 8 takes an IDictionary
             : Results.BadRequest(new { error = result.Error.Code, message = result.Error.Message });
 
     return Results.Created($"/orders/{result.Value}", new { id = result.Value });
@@ -306,7 +306,11 @@ app.MapPost("/orders", async (CreateOrderRequest req, ISender sender, Cancellati
 
 ## Run the sample
 
+The sample is in the Vitreous repository and targets .NET 11, so it needs the .NET 11 SDK:
+
 ```sh
+git clone https://github.com/DomDuva/Vitreous.git
+cd Vitreous
 dotnet run --project samples/Vitreous.Sample.DDD
 ```
 

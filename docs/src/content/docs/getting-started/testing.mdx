@@ -1,0 +1,145 @@
+---
+title: Test your feature
+description: Test a handler on its own, then the whole API in memory, with xUnit and WebApplicationFactory.
+sidebar:
+  order: 4
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+This page adds tests to the orders API from [Build your first feature](/Vitreous/getting-started/first-feature/). There are two kinds:
+
+- **Handler tests.** A handler is a plain class. Create it with its dependencies, call `Handle` and check the `Result`. No web server, no Vitreous registration, and they run in milliseconds.
+- **Endpoint tests.** `WebApplicationFactory` runs the whole app in memory and gives you an `HttpClient` for it. A request goes through routing, the generated dispatcher, the pipeline behaviors, the handler and the database, the way a real client's would.
+
+Write most of your tests as handler tests, and a few endpoint tests per feature to check that the pieces are wired together.
+
+<Steps>
+
+1. **Create the test project** next to the `Orders` project, and reference it:
+
+   ```sh
+   cd ..                      # the folder that contains Orders/
+   dotnet new xunit -n Orders.Tests
+   cd Orders.Tests
+   dotnet add reference ../Orders
+   dotnet add package Microsoft.AspNetCore.Mvc.Testing --version '11.*'
+   ```
+
+   As with EF Core in the tutorial, use your SDK's major version for `Microsoft.AspNetCore.Mvc.Testing`: `'8.*'` on .NET 8, and so on. The test project gets EF Core and Vitreous through its reference to `Orders`.
+
+2. **Test the handler.** Create `CreateOrderTests.cs`. Each test gets its own SQLite database in memory, which lives as long as its connection is open, so the tests never see each other's orders:
+
+   ```csharp
+   // CreateOrderTests.cs
+   using Microsoft.Data.Sqlite;
+   using Microsoft.EntityFrameworkCore;
+   using Orders;
+
+   namespace Orders.Tests;
+
+   public sealed class CreateOrderTests : IDisposable
+   {
+       private readonly SqliteConnection _connection = new("Data Source=:memory:");
+       private readonly OrdersDbContext  _db;
+
+       public CreateOrderTests()
+       {
+           _connection.Open();
+           _db = new OrdersDbContext(new DbContextOptionsBuilder<OrdersDbContext>().UseSqlite(_connection).Options);
+           _db.Database.EnsureCreated();
+       }
+
+       [Fact]
+       public async Task The_order_is_saved()
+       {
+           var handler = new CreateOrderCommandHandler(_db);
+
+           var result = await handler.Handle(new CreateOrderCommand("Ada", "Widget", 2));
+
+           Assert.True(result.IsSuccess);
+           var order = await _db.Orders.SingleAsync();
+           Assert.Equal(result.Value, order.Id);
+       }
+
+       [Fact]
+       public async Task An_empty_customer_name_is_rejected()
+       {
+           var handler = new CreateOrderCommandHandler(_db);
+
+           var result = await handler.Handle(new CreateOrderCommand("", "Widget", 2));
+
+           Assert.True(result.IsFailure);
+           Assert.Equal("VALIDATION", result.Error.Code);
+           Assert.Empty(_db.Orders);
+       }
+
+       public void Dispose()
+       {
+           _db.Dispose();
+           _connection.Dispose();
+       }
+   }
+   ```
+
+   `result.Value` is the success value and `result.Error` the failure. Read `Value` only after checking `IsSuccess`, since it throws on a failed result. See [Results and errors](/Vitreous/concepts/results-and-errors/).
+
+3. **Let the tests see `Program`.** `WebApplicationFactory<Program>` needs the app's `Program` class to be public. Add this line at the end of the app's `Program.cs`:
+
+   ```csharp
+   public partial class Program { }
+   ```
+
+4. **Test the endpoints.** Create `OrderEndpointTests.cs`:
+
+   ```csharp
+   // OrderEndpointTests.cs
+   using System.Net;
+   using System.Net.Http.Json;
+   using Microsoft.AspNetCore.Mvc.Testing;
+   using Orders;
+
+   namespace Orders.Tests;
+
+   public sealed class OrderEndpointTests(WebApplicationFactory<Program> factory)
+       : IClassFixture<WebApplicationFactory<Program>>
+   {
+       private readonly HttpClient _client = factory.CreateClient();
+
+       [Fact]
+       public async Task A_created_order_can_be_read_back()
+       {
+           var response = await _client.PostAsJsonAsync("/orders", new { customerName = "Ada", product = "Widget", quantity = 2 });
+           Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+           var order = await _client.GetFromJsonAsync<OrderDto>(response.Headers.Location);
+
+           Assert.Equal("Ada", order!.CustomerName);
+       }
+
+       [Fact]
+       public async Task An_unknown_order_is_not_found()
+       {
+           var response = await _client.GetAsync($"/orders/{Guid.NewGuid()}");
+
+           Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+       }
+   }
+   ```
+
+   `IClassFixture` starts the app once for all the tests in the class. The app creates its `orders.db` in the test's output folder, so the tests don't touch the one you use with `dotnet run`.
+
+5. **Run the tests:**
+
+   ```sh
+   dotnet test
+   # Passed!  - Failed: 0, Passed: 4, Skipped: 0, Total: 4
+   ```
+
+</Steps>
+
+<Aside title="Testing behaviors">
+The endpoint tests already run every pipeline behavior. To test a behavior on its own, create it like a handler and pass a `next` delegate that returns the result you want, e.g. `(message, ct) => new(Result<Guid>.Ok(Guid.NewGuid()))`.
+</Aside>
+
+The [project templates](/Vitreous/guides/templates/) create the same two kinds of tests for every feature, and with `--database postgres`, `sqlserver` or `mysql` they run the endpoint tests on a real database server in a container.

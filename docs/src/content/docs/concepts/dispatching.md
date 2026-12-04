@@ -5,7 +5,7 @@ sidebar:
   order: 3
 ---
 
-Inject `ISender` for commands and queries, `IPublisher` for notifications.
+To dispatch a message, inject `ISender` for commands and queries, or `IPublisher` for notifications, both from `Vitreous.Abstractions`. Vitreous picks the handler from the message's type, runs the [pipeline behaviors](/Vitreous/concepts/pipeline-behaviors/) around it and returns the handler's `Result`.
 
 ```csharp
 app.MapPost("/orders", async (CreateOrderCommand command, ISender sender) =>
@@ -28,16 +28,18 @@ app.MapGet("/orders/{id:guid}", async (Guid id, ISender sender) =>
 
 app.MapPost("/orders/{id:guid}/shipped", async (Guid id, IPublisher publisher) =>
 {
-    await publisher.Publish(new OrderCreatedNotification(id));
+    await publisher.Publish(new OrderShippedNotification(id)); // returns after every handler has run
     return Results.NoContent();
 });
 ```
 
-`ISender` and `IPublisher` are scoped unless `DefaultHandlerLifetime` is `Singleton`. Minimal APIs and controllers resolve them from the request scope. In a `BackgroundService` or another singleton, create a scope with `IServiceScopeFactory` first. See [Installation](/Vitreous/getting-started/installation/#options).
+These endpoints turn every error into the same response to keep the examples short. A real app picks the status code from the error, e.g. 404 for `NOT_FOUND`, in one shared method. See [Mapping errors to HTTP status codes](/Vitreous/guides/http-error-mapping/).
+
+`ISender` and `IPublisher` are scoped, like the handlers. Endpoints and controllers get them from the request, but a `BackgroundService` has to create a scope first. See [Handler lifetimes](/Vitreous/concepts/handlers/#handler-lifetimes).
 
 ## Which handlers a notification reaches
 
-`Publish` dispatches on the notification's runtime type, as `Send` does for messages. A notification held in a variable typed `INotification` or as a base type, such as an entry in an aggregate's list of domain events, still reaches the handlers of its concrete type:
+`Publish` dispatches on the notification's runtime type, as `Send` does for messages. A notification held in a variable typed `INotification` or as a base type, such as an entry in a list of events an entity collected while it changed (the *domain events* of the [Clean Architecture guide](/Vitreous/guides/clean-architecture-ddd/)), still reaches the handlers of its concrete type:
 
 ```csharp
 IReadOnlyList<INotification> domainEvents = order.DequeueDomainEvents();

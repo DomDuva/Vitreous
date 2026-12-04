@@ -17,7 +17,15 @@ sidebar:
 | [`Vitreous.FluentValidation`](https://www.nuget.org/packages/Vitreous.FluentValidation) | Pipeline behaviors that run FluentValidation validators before the handler |
 | [`Vitreous.Templates`](https://www.nuget.org/packages/Vitreous.Templates) | `dotnet new` templates for a new project, and for the messages you add to it. See [Project templates](/Vitreous/guides/templates/) |
 
-Every runtime package targets .NET 8, 9, 10 and 11.
+Every runtime package targets .NET 8, 9, 10 and 11, so you install the same version whatever your .NET version is.
+
+:::note[Microsoft packages follow your .NET version]
+Packages from Microsoft that these docs use next to Vitreous, such as `Microsoft.EntityFrameworkCore.Sqlite` and `Microsoft.AspNetCore.Mvc.Testing`, ship a major version per .NET release, and the latest one only supports the latest .NET. On an older .NET, pin the major version that matches it, e.g. on .NET 8:
+
+```sh
+dotnet add package Microsoft.EntityFrameworkCore.Sqlite --version '8.*'
+```
+:::
 
 ### Which packages do you need
 
@@ -64,6 +72,6 @@ builder.Services.AddVitreousHandlers(options =>
 });
 ```
 
-`DefaultHandlerLifetime` applies to every discovered handler. The default, `Scoped`, is safe for handlers that depend on scoped services such as a `DbContext`. `ISender` and `IPublisher` are scoped unless the lifetime is `Singleton`, so resolve them from a scope: minimal APIs and controllers do this automatically, while background services should create one with `IServiceScopeFactory`. Use `Singleton` only when every handler is stateless and has no scoped dependencies.
+`DefaultHandlerLifetime` applies to every discovered handler. Keep the default, `Scoped`, unless you have a reason to change it: it lets handlers use scoped services such as a `DbContext`. [Handler lifetimes](/Vitreous/concepts/handlers/#handler-lifetimes) explains what it means for code outside a request, such as a background service.
 
 All options are listed in the [options reference](/Vitreous/reference/options/).

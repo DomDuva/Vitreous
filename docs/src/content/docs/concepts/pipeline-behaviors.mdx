@@ -7,7 +7,9 @@ sidebar:
 
 import { Aside, Badge } from '@astrojs/starlight/components';
 
-Pipeline behaviors wrap every dispatch, similar to middleware. Register them with `AddVitreousBehavior` <Badge text="0.4.0+" variant="note" /> after `AddVitreousHandlers()`.
+A pipeline behavior is code that runs around every handler, the way ASP.NET Core middleware runs around every request. It receives the message and a `next` delegate: it can do work before calling `next`, inspect or replace the result after, or return early without calling the handler at all. Logging, validation, caching and authorization are typical behaviors, written once instead of in every handler.
+
+Behaviors wrap every dispatch, similar to middleware. Register them with `AddVitreousBehavior` <Badge text="0.4.0+" variant="note" /> after `AddVitreousHandlers()`.
 
 ```csharp
 // One registration covers commands (void and non-void), queries, and their full pipeline.
@@ -20,7 +22,12 @@ Behaviors execute outermost-first (first registered = outermost wrapper). `AddVi
 Registering a behavior directly as a service, as in `services.AddSingleton(typeof(IPipelineBehavior<,>), typeof(LoggingBehavior<,>))`, also works, except under Native AOT for value types. See [Native AOT and trimming](/Vitreous/guides/native-aot/#open-generic-behaviors).
 </Aside>
 
+A behavior is usually *open-generic*: `LoggingBehavior<TMessage, TResult>` with type parameters instead of a specific message, so one class covers every message.
+
 ```csharp
+using Vitreous;
+using Vitreous.Abstractions;
+
 public sealed class LoggingBehavior<TMessage, TResult>(ILogger<LoggingBehavior<TMessage, TResult>> logger)
     : IPipelineBehavior<TMessage, TResult>
 {
@@ -55,6 +62,20 @@ Void commands (`ICommand`) participate in the same `IPipelineBehavior<TMessage, 
 Notifications dispatch to multiple handlers with a fan-out model and no `Result` wrapper, so they remain on their own interface, `INotificationPipelineBehavior<TNotification>`.
 
 ```csharp
+public sealed class NotificationLoggingBehavior<TNotification>(ILogger<NotificationLoggingBehavior<TNotification>> logger)
+    : INotificationPipelineBehavior<TNotification>
+    where TNotification : INotification
+{
+    public async ValueTask Handle(
+        TNotification notification,
+        NotificationHandlerDelegate<TNotification> next,
+        CancellationToken ct = default)
+    {
+        logger.LogInformation("Publishing {Notification}", typeof(TNotification).Name);
+        await next(notification, ct);
+    }
+}
+
 builder.Services.AddVitreousBehavior(typeof(NotificationLoggingBehavior<>), ServiceLifetime.Singleton);
 ```
 
@@ -67,6 +88,7 @@ builder.Services.AddVitreousBehavior(typeof(StreamAuthorizationBehavior<,>));
 ```
 
 ```csharp
+// ICurrentUser stands for your own service that knows who is signed in.
 public sealed class StreamAuthorizationBehavior<TMessage, TResult>(ICurrentUser user)
     : IStreamPipelineBehavior<TMessage, TResult>
     where TMessage : IStreamQuery<TResult>

@@ -7,7 +7,7 @@ sidebar:
 
 import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 
-Vitreous provides two caching packages. Use `Vitreous.Caching` for any `IDistributedCache` backend (in-memory, SQL, custom). Use `Vitreous.Caching.Redis` for Redis with tag-based bulk invalidation.
+Caching keeps a query's result for a while, so the next identical query is answered without running its handler. Vitreous provides two caching packages. Use `Vitreous.Caching` for any `IDistributedCache` backend (in-memory, SQL, custom). Use `Vitreous.Caching.Redis` for Redis with tag-based bulk invalidation.
 
 ## Install and register
 
@@ -19,6 +19,8 @@ dotnet add package Vitreous.Caching
 ```
 
 ```csharp
+using Vitreous.Caching; // AddVitreousCaching
+
 // Register a cache store (your choice of backend)
 builder.Services.AddDistributedMemoryCache();           // in-process, single-node
 // or: builder.Services.AddStackExchangeRedisCache(...) // IDistributedCache over Redis
@@ -38,6 +40,8 @@ dotnet add package Vitreous.Caching.Redis
 ```
 
 ```csharp
+using Vitreous.Caching.Redis; // AddVitreousRedisCaching
+
 builder.Services.AddVitreousRedisCaching(options =>
 {
     options.ConnectionString = builder.Configuration.GetConnectionString("Redis") ?? "localhost:6379";
@@ -56,7 +60,7 @@ Keys are stored as `{KeyPrefix}:{CacheKey}` with exactly one `:` separator (a pr
 Other options (the Redis backend has the same ones):
 
 - `DefaultAbsoluteExpiration` — TTL for queries that set neither expiration. Default `null` (never expires).
-- `EnableStampedeProtection` — concurrent misses for the same key share one handler call. Default `true`.
+- `EnableStampedeProtection` — when many requests miss the same key at once (a *stampede*), they share one handler call instead of each running it. Default `true`.
 - `JsonSerializerOptions` — used by the default serializer. Register your own `IVitreousCacheSerializer` to replace it.
 
 Values are stored together with their result type, so two queries that share a cache key but return different types get a miss instead of each other's data. All options are listed in the [options reference](/Vitreous/reference/options/).
@@ -66,6 +70,8 @@ Values are stored together with their result type, so two queries that share a c
 Implement `ICacheableQuery<TResult>` instead of `IQuery<TResult>`:
 
 ```csharp
+using Vitreous.Caching.Abstractions;
+
 public sealed record GetOrderQuery(Guid OrderId) : ICacheableQuery<OrderDto>
 {
     public string CacheKey              => $"order:{OrderId}";
@@ -81,15 +87,19 @@ public sealed record GetOrderQuery(Guid OrderId) : ICacheableQuery<OrderDto>
 
 ## Invalidating cache entries after a command
 
-Implement `IInvalidatesCache` on any command:
+A cached result goes stale when a command changes the data behind it. Implement `IInvalidatesCache` on the command and list the keys it makes stale:
 
 ```csharp
-public sealed record CreateOrderCommand(Guid CustomerId) : ICommand<Guid>, IInvalidatesCache
+using Vitreous.Caching.Abstractions;
+
+// Removes the entry GetOrderQuery cached for this order
+public sealed record CancelOrderCommand(Guid OrderId) : ICommand, IInvalidatesCache
 {
-    IReadOnlyList<string> IInvalidatesCache.CacheKeys       => ["orders:list"];
-    IReadOnlyList<string> IInvalidatesCache.InvalidatesTags => []; // tags: Redis backend only
+    IReadOnlyList<string> IInvalidatesCache.CacheKeys => [$"order:{OrderId}"];
 }
 ```
+
+`CacheKeys` and `InvalidatesTags` both default to empty, so implement only the one you need. Tags are for the Redis backend; see [Tag-based invalidation](#tag-based-invalidation).
 
 Invalidation only runs when the command returns a success result. Cache removal failures are logged as warnings and do not fail the command.
 
@@ -112,21 +122,20 @@ TracingBehavior          ← DevUI, always outermost
 
 ### Tag-based invalidation
 
-Tags allow invalidating many cache entries at once without knowing every key individually.
+Tags allow invalidating many cache entries at once without knowing every key individually. Here every page of the order list is cached under its own key, and all of them share the tag `orders`:
 
 ```csharp
-public sealed record GetOrderQuery(Guid OrderId) : ICacheableQuery<OrderDto>
+public sealed record ListOrdersQuery(int Page) : ICacheableQuery<IReadOnlyList<OrderDto>>
 {
-    public string CacheKey              => $"order:{OrderId}";
+    public string CacheKey              => $"orders:page:{Page}";
     public TimeSpan? AbsoluteExpiration => TimeSpan.FromMinutes(5);
     public TimeSpan? SlidingExpiration  => null;
-    public IReadOnlyList<string> Tags   => ["orders", $"order:{OrderId}"];
+    public IReadOnlyList<string> Tags   => ["orders"];
 }
 
-// Invalidates the "orders" tag — removes every key stored under it
-public sealed record CreateOrderCommand(Guid CustomerId) : ICommand<Guid>, IInvalidatesCache
+// A new order changes every page: invalidating the "orders" tag removes them all, whatever their keys
+public sealed record CreateOrderCommand(string CustomerName, string Product, int Quantity) : ICommand<Guid>, IInvalidatesCache
 {
-    IReadOnlyList<string> IInvalidatesCache.CacheKeys       => ["orders:list"];
     IReadOnlyList<string> IInvalidatesCache.InvalidatesTags => ["orders"];
 }
 ```

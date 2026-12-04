@@ -6,30 +6,60 @@ sidebar:
   order: 6
 ---
 
-`Error.Code` is a plain string, so a single extension method keeps endpoint code free of status-code logic:
+Handlers know nothing about HTTP: they return an `Error`, and its `Code` decides the status code. Put that decision in one extension method, so every endpoint answers the same way. The [project templates](/Vitreous/guides/templates/) ship this same file.
 
 ```csharp
+// ResultHttpExtensions.cs
+using Vitreous;
+
 public static class ResultHttpExtensions
 {
-    public static IResult ToHttpResult<T>(this Result<T> result, Func<T, IResult>? onSuccess = null) =>
-        result.Match(
-            value => onSuccess?.Invoke(value) ?? Results.Ok(value),
-            error => Results.Problem(
-                title:      error.Code,
-                detail:     error.Message,
-                statusCode: error.Code switch
-                {
-                    "NOT_FOUND"    => StatusCodes.Status404NotFound,
-                    "VALIDATION"   => StatusCodes.Status400BadRequest,
-                    "UNAUTHORIZED" => StatusCodes.Status401Unauthorized,
-                    "CONFLICT"     => StatusCodes.Status409Conflict,
-                    _              => StatusCodes.Status500InternalServerError
-                },
-                extensions: error.Extensions));
-}
+    public static IResult ToHttpResult<T>(this Result<T> result, Func<T, IResult> onSuccess) =>
+        result.Match(onSuccess, ToProblem);
 
-app.MapGet("/orders/{id:guid}", async (Guid id, ISender sender, CancellationToken ct) =>
-    (await sender.Send(new GetOrderQuery(id), ct)).ToHttpResult());
+    public static IResult ToHttpResult(this Result result, Func<IResult> onSuccess) =>
+        result.Match(onSuccess, ToProblem);
+
+    public static IResult ToProblem(this Error error)
+    {
+        // Validation errors carry their messages per property, which ValidationProblem returns as "errors".
+        if (error.Extensions?.GetValueOrDefault("failures") is IReadOnlyDictionary<string, string[]> failures)
+            return Results.ValidationProblem(failures.ToDictionary(), detail: error.Message);
+
+        return Results.Problem(
+            title:      error.Code,
+            detail:     error.Message,
+            statusCode: error.Code switch
+            {
+                "VALIDATION"   => StatusCodes.Status400BadRequest,
+                "NOT_FOUND"    => StatusCodes.Status404NotFound,
+                "UNAUTHORIZED" => StatusCodes.Status401Unauthorized,
+                "CONFLICT"     => StatusCodes.Status409Conflict,
+                _              => StatusCodes.Status500InternalServerError,
+            });
+    }
+}
 ```
 
-The codes come from the `Error` factories. See [Error type](/Vitreous/concepts/results-and-errors/#error-type). For validation failures with per-property messages, see [Validation](/Vitreous/guides/validation/).
+Each endpoint then says only what a success looks like:
+
+```csharp
+app.MapPost("/orders", async (CreateOrderCommand command, ISender sender, CancellationToken ct) =>
+    (await sender.Send(command, ct)).ToHttpResult(id => Results.Created($"/orders/{id}", new { id })));
+
+app.MapGet("/orders/{id:guid}", async (Guid id, ISender sender, CancellationToken ct) =>
+    (await sender.Send(new GetOrderQuery(id), ct)).ToHttpResult(order => Results.Ok(order)));
+
+app.MapDelete("/orders/{id:guid}", async (Guid id, ISender sender, CancellationToken ct) =>
+    (await sender.Send(new DeleteOrderCommand(id), ct)).ToHttpResult(() => Results.NoContent()));
+```
+
+Failures become [Problem Details](https://www.rfc-editor.org/rfc/rfc9457), the standard JSON shape for HTTP errors, which ASP.NET Core and most clients understand:
+
+```json
+{ "title": "NOT_FOUND", "status": 404, "detail": "Order 3f2c... not found." }
+```
+
+The codes come from the `Error` factories. See [Error type](/Vitreous/concepts/results-and-errors/#error-type). A validation failure with messages per property is a 400 with an `errors` object. See [Validation](/Vitreous/guides/validation/).
+
+`.ToDictionary()` is there for .NET 8, whose `ValidationProblem` takes an `IDictionary`. On .NET 9 and later you can pass `failures` as is. In MVC, Razor Pages, Blazor and gRPC the templates map the same codes to a view, a page, a component and a gRPC status. See [Project templates](/Vitreous/guides/templates/).

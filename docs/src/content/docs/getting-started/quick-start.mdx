@@ -1,68 +1,98 @@
 ---
 title: Quick start
-description: Three steps from an empty project to a working dispatch.
+description: Four steps from an empty project to a working dispatch.
 sidebar:
   order: 2
 ---
 
 import { Aside, Steps } from '@astrojs/starlight/components';
 
-Three steps from an empty project to a working dispatch.
+Four steps from an empty project to a working dispatch. New to mediators? Read [What is Vitreous?](/Vitreous/getting-started/introduction/) first, or follow the [step-by-step tutorial](/Vitreous/getting-started/first-feature/) instead.
 
 <Steps>
 
-1. **Install** (in the project that contains `Program.cs`):
+1. **Create a project and install Vitreous.** Any .NET 8 SDK or later works.
 
    ```sh
+   dotnet new web -n Shop
+   cd Shop
    dotnet add package Vitreous
    dotnet add package Vitreous.SourceGeneration
    ```
 
-2. **Define a message and its handler** anywhere in your project:
+2. **Define a message and its handler.** Create `CreateOrder.cs`:
 
    ```csharp
+   // CreateOrder.cs
    using Vitreous;
    using Vitreous.Abstractions;
 
-   public sealed record CreateOrderCommand(string Customer) : ICommand<Guid>;
+   namespace Shop;
 
-   public sealed class CreateOrderHandler : ICommandHandler<CreateOrderCommand, Guid>
+   // The message: a command that returns the new order's ID.
+   public sealed record CreateOrderCommand(string CustomerName) : ICommand<Guid>;
+
+   // Its handler. Vitreous finds it at build time; there's nothing to register by hand.
+   public sealed class CreateOrderCommandHandler : ICommandHandler<CreateOrderCommand, Guid>
    {
        public ValueTask<Result<Guid>> Handle(CreateOrderCommand command, CancellationToken ct = default)
        {
-           if (string.IsNullOrWhiteSpace(command.Customer))
-               return new(Error.Validation("Customer is required."));
+           if (string.IsNullOrWhiteSpace(command.CustomerName))
+               return new(Error.Validation("CustomerName is required."));
 
-           return new(Guid.NewGuid()); // T converts to Result<T> implicitly
+           return new(Guid.NewGuid()); // a Guid converts to Result<Guid> implicitly
        }
    }
    ```
 
-3. **Register and dispatch:**
+3. **Register and dispatch.** Replace `Program.cs`:
 
    ```csharp
+   // Program.cs
+   using Shop;
+   using Vitreous;
+   using Vitreous.Abstractions;
+
    var builder = WebApplication.CreateBuilder(args);
-   builder.Services.AddVitreousHandlers(); // generated at build time — finds every handler
+   builder.Services.AddVitreousHandlers(); // generated at build time: registers every handler
 
    var app = builder.Build();
 
-   app.MapPost("/orders", async (CreateOrderCommand cmd, ISender sender, CancellationToken ct) =>
+   app.MapPost("/orders", async (CreateOrderCommand command, ISender sender, CancellationToken ct) =>
    {
-       var result = await sender.Send(cmd, ct);
+       var result = await sender.Send(command, ct);
        return result.Match(
-           id  => Results.Created($"/orders/{id}", new { id }),
-           err => Results.BadRequest(new { err.Code, err.Message }));
+           id    => Results.Created($"/orders/{id}", new { id }),
+           error => Results.BadRequest(new { error.Code, error.Message }));
    });
 
    app.Run();
    ```
 
+   `ISender` dispatches the command to its handler. `Match` turns the `Result` into a response: the first function runs on success, the second on failure.
+
+4. **Run it** and send a request from a second terminal:
+
+   ```sh
+   dotnet run --urls http://localhost:5000
+   ```
+
+   ```sh
+   curl -i -X POST http://localhost:5000/orders -H 'Content-Type: application/json' -d '{"customerName":"Ada"}'
+   # HTTP/1.1 201 Created
+   # {"id":"3f2c..."}
+
+   curl -i -X POST http://localhost:5000/orders -H 'Content-Type: application/json' -d '{"customerName":""}'
+   # HTTP/1.1 400 Bad Request
+   # {"code":"VALIDATION","message":"CustomerName is required."}
+   ```
+
 </Steps>
 
-That's it. No attributes, no assembly scanning, and the compiler warns you (`VIT001`) if a command or query has no handler.
+That's it. No attributes and no assembly scanning, and the build warns you (`VIT001`) if a command or query has no handler.
 
 <Aside title="No source generator?">
-Call `AddVitreousHandlers(typeof(Program).Assembly)` instead and handlers are discovered by reflection at startup. See [Registration methods](/Vitreous/concepts/registration/).
+Call `AddVitreousHandlers(typeof(Program).Assembly)` instead, and handlers are found by reflection when the app starts. See [Registration methods](/Vitreous/concepts/registration/).
 </Aside>
 
-Next, [build your first feature](/Vitreous/getting-started/first-feature/) step by step.
+Next, [build your first feature](/Vitreous/getting-started/first-feature/): a database, a query and a pipeline behavior, step by step.
