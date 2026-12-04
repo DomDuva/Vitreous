@@ -1,4 +1,6 @@
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
+using Vitreous.Agents.Internal;
 
 namespace Vitreous.AgentsTests;
 
@@ -14,6 +16,17 @@ internal static class TestHost
         services.AddVitreousHandlers();
         services.AddVitreousAgentTools(configure ?? (_ => { }), typeof(TestHost).Assembly);
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
+    }
+
+    /// <summary>
+    /// The generated handlers without the agent tools the generator also registers, for tests of
+    /// the explicit and scanning registrations.
+    /// </summary>
+    public static IServiceCollection AddVitreousHandlersWithoutAgentTools(this IServiceCollection services)
+    {
+        services.AddVitreousHandlers();
+        services.RemoveAll<AgentToolRegistration>();
+        return services;
     }
 
     public static AIFunction Tool(this ServiceProvider provider, string name)

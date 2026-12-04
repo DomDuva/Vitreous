@@ -16,6 +16,8 @@
     <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
     <!-- BenchmarkDotNet needs Release builds to be meaningful -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- VITAGENTS001: the agent tool API is experimental. -->
+    <NoWarn>$(NoWarn);VITAGENTS001</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -27,6 +29,8 @@
   <ItemGroup>
     <!-- Core Vitreous library -->
     <ProjectReference Include="..\..\src\Vitreous\Vitreous.csproj" />
+    <!-- Agent tools, for AgentToolBenchmarks -->
+    <ProjectReference Include="..\..\src\Vitreous.Agents\Vitreous.Agents.csproj" />
     <!--
       Source generator: runs at compile time, discovers all ICommandHandler /
       IQueryHandler / INotificationHandler types in this project and emits

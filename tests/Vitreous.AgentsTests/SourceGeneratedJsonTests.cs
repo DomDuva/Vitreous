@@ -12,7 +12,7 @@ public sealed class SourceGeneratedJsonTests
         var services = new ServiceCollection();
         services.AddSingleton<OrderStore>();
         services.AddScoped<ScopedMarker>();
-        services.AddVitreousHandlers();
+        services.AddVitreousHandlersWithoutAgentTools();
         services.AddVitreousAgentTools(o => o.JsonSerializerOptions = new JsonSerializerOptions
         {
             TypeInfoResolver     = AgentsTestJsonContext.Default,

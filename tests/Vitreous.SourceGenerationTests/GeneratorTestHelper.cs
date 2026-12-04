@@ -55,6 +55,9 @@ internal static class GeneratorTestHelper
                      typeof(Microsoft.Extensions.DependencyInjection.ServiceCollection),
                      typeof(Microsoft.Extensions.DependencyInjection.ServiceDescriptor),
                      typeof(Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions),
+                     // Vitreous.Agents and Microsoft.Extensions.AI.Abstractions, for [AgentTool] messages.
+                     typeof(Vitreous.Agents.AgentToolAttribute),
+                     typeof(Microsoft.Extensions.AI.AIFunction),
                  })
         {
             var loc = t.Assembly.Location;
@@ -74,6 +77,9 @@ internal static class GeneratorTestHelper
 
         return refs;
     }
+
+    /// <summary>The references every test compilation gets.</summary>
+    internal static IReadOnlyList<MetadataReference> DefaultReferences => s_defaultRefs.Value;
 
     /// <summary>
     /// Parses <paramref name="source"/>, compiles it with standard Vitreous references,

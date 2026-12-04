@@ -14,6 +14,9 @@ internal abstract class AgentToolRegistration
 
     public abstract AgentToolKind Kind { get; }
 
+    // Doc comments the source generator read at build time; null when registered by hand or by scanning.
+    public abstract GeneratedAgentToolDocs? Docs { get; }
+
     public abstract VitreousAgentTool CreateTool(VitreousAgentToolDescriptor descriptor, AgentToolRuntime runtime);
 }
 
@@ -25,7 +28,8 @@ internal sealed record AgentToolRuntime(
 
 internal sealed class AgentToolRegistration<TRequest, TResult>(
     AgentToolKind kind,
-    Func<ISender, TRequest, CancellationToken, ValueTask<Result<TResult>>> send)
+    Func<ISender, TRequest, CancellationToken, ValueTask<Result<TResult>>> send,
+    GeneratedAgentToolDocs? docs)
     : AgentToolRegistration
     where TRequest : notnull
 {
@@ -34,6 +38,8 @@ internal sealed class AgentToolRegistration<TRequest, TResult>(
     public override Type ResultType => typeof(TResult);
 
     public override AgentToolKind Kind => kind;
+
+    public override GeneratedAgentToolDocs? Docs => docs;
 
     public override VitreousAgentTool CreateTool(VitreousAgentToolDescriptor descriptor, AgentToolRuntime runtime) =>
         new Tool(descriptor, runtime, send);

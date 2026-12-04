@@ -130,10 +130,7 @@ public static class VitreousAgentToolsServiceCollectionExtensions
         where TCommand : ICommand<TResult>
     {
         ArgumentNullException.ThrowIfNull(services);
-        services.AddSingleton<AgentToolRegistration>(new AgentToolRegistration<TCommand, TResult>(
-            AgentToolKind.Command,
-            static (sender, command, ct) => sender.Send(command, ct)));
-        return services;
+        return AddCommandTool<TCommand, TResult>(services, docs: null);
     }
 
     /// <summary>Registers <typeparamref name="TCommand"/>, a command with no result, as an agent tool. Trim- and AOT-safe.</summary>
@@ -142,14 +139,7 @@ public static class VitreousAgentToolsServiceCollectionExtensions
         where TCommand : ICommand
     {
         ArgumentNullException.ThrowIfNull(services);
-        services.AddSingleton<AgentToolRegistration>(new AgentToolRegistration<TCommand, Unit>(
-            AgentToolKind.Command,
-            static async (sender, command, ct) =>
-            {
-                var result = await sender.Send(command, ct).ConfigureAwait(false);
-                return result.IsSuccess ? Result<Unit>.Ok(Unit.Value) : Result<Unit>.Fail(result.Error);
-            }));
-        return services;
+        return AddCommandTool<TCommand>(services, docs: null);
     }
 
     /// <summary>Registers <typeparamref name="TQuery"/> as an agent tool. Trim- and AOT-safe.</summary>
@@ -158,9 +148,40 @@ public static class VitreousAgentToolsServiceCollectionExtensions
         where TQuery : IQuery<TResult>
     {
         ArgumentNullException.ThrowIfNull(services);
+        return AddQueryTool<TQuery, TResult>(services, docs: null);
+    }
+
+    internal static IServiceCollection AddCommandTool<TCommand, TResult>(IServiceCollection services, GeneratedAgentToolDocs? docs)
+        where TCommand : ICommand<TResult>
+    {
+        services.AddSingleton<AgentToolRegistration>(new AgentToolRegistration<TCommand, TResult>(
+            AgentToolKind.Command,
+            static (sender, command, ct) => sender.Send(command, ct),
+            docs));
+        return services;
+    }
+
+    internal static IServiceCollection AddCommandTool<TCommand>(IServiceCollection services, GeneratedAgentToolDocs? docs)
+        where TCommand : ICommand
+    {
+        services.AddSingleton<AgentToolRegistration>(new AgentToolRegistration<TCommand, Unit>(
+            AgentToolKind.Command,
+            static async (sender, command, ct) =>
+            {
+                var result = await sender.Send(command, ct).ConfigureAwait(false);
+                return result.IsSuccess ? Result<Unit>.Ok(Unit.Value) : Result<Unit>.Fail(result.Error);
+            },
+            docs));
+        return services;
+    }
+
+    internal static IServiceCollection AddQueryTool<TQuery, TResult>(IServiceCollection services, GeneratedAgentToolDocs? docs)
+        where TQuery : IQuery<TResult>
+    {
         services.AddSingleton<AgentToolRegistration>(new AgentToolRegistration<TQuery, TResult>(
             AgentToolKind.Query,
-            static (sender, query, ct) => sender.Send(query, ct)));
+            static (sender, query, ct) => sender.Send(query, ct),
+            docs));
         return services;
     }
 

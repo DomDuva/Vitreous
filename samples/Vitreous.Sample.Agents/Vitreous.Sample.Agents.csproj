@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Commands and queries as agent tools, published with Native AOT. The project does not set
+    GenerateDocumentationFile: the tool and parameter descriptions come from the doc comments the
+    source generator reads at build time.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <RootNamespace>Vitreous.Sample.Agents</RootNamespace>
+    <AssemblyName>Vitreous.Sample.Agents</AssemblyName>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- VITAGENTS001, MEAI001, MAAI001: the agent APIs used here are experimental. -->
+    <NoWarn>$(NoWarn);VITAGENTS001;MEAI001;MAAI001</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Vitreous/Vitreous.csproj" />
+    <ProjectReference Include="../../src/Vitreous.Agents/Vitreous.Agents.csproj" />
+    <ProjectReference Include="../../src/Vitreous.SourceGeneration/Vitreous.SourceGeneration.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false" />
+    <PackageReference Include="Microsoft.Agents.AI.Harness" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+  </ItemGroup>
+
+</Project>

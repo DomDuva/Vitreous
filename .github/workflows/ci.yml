@@ -732,8 +732,8 @@ jobs:
             done
           done
 
-  # Publishes the AOT sample with Native AOT (any trim/AOT warning fails the build, since
-  # warnings are errors) and checks every endpoint of the native binary.
+  # Publishes the AOT samples with Native AOT (any trim/AOT warning fails the build, since
+  # warnings are errors) and checks every endpoint of the native binary and the agent run.
   aot:
     name: Native AOT (${{ matrix.tfm }})
     runs-on: ubuntu-latest
@@ -787,3 +787,20 @@ jobs:
           check "notification handlers" 1 "$(curl -sf $base/stats | jq .createdNotifications)"
           check "open-generic behavior" 8 "$(curl -sf $base/stats | jq .dispatches)"
           check "stream" '["ship aot"]' "$(curl -sf $base/todos | jq -c 'map(.title)')"
+
+      # Agent tools: an Agent Framework HarnessAgent calls two handlers, one after an approval.
+      # The project has no XML documentation file, so the descriptions come from the generator.
+      - name: Publish the agent tools sample
+        run: dotnet publish samples/Vitreous.Sample.Agents -c Release -f ${{ matrix.tfm }} -r linux-x64 -o out/agents
+
+      - name: Run the agent tools sample
+        run: |
+          ./out/agents/Vitreous.Sample.Agents | tee agents.log
+          for expected in \
+            "cancel_order (write, needs approval): Cancels an open order. The customer is refunded in full." \
+            "number: The order number, like SO-1001." \
+            "approval needed: cancel_order(number: SO-1001, reason: customer changed their mind)" \
+            "Order SO-1001 is cancelled and refunded." \
+            "SO-1001 is cancelled"; do
+            grep -qF "$expected" agents.log || { echo "::error::missing from the output: $expected"; exit 1; }
+          done

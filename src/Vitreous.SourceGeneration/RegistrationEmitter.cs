@@ -7,7 +7,11 @@ namespace Vitreous.SourceGeneration;
 /// </summary>
 internal static class RegistrationEmitter
 {
-    internal static string EmitServiceCollectionExtensions(IReadOnlyList<HandlerInfo> handlers, CoreFeatures features, BehaviorModel behaviors)
+    internal static string EmitServiceCollectionExtensions(
+        IReadOnlyList<HandlerInfo> handlers,
+        CoreFeatures features,
+        BehaviorModel behaviors,
+        IReadOnlyList<AgentToolInfo>? agentTools = null)
     {
         var sb = new StringBuilder();
         // AddVitreousGenerated skips the reflection-based sender, so trimmed/AOT apps don't keep it.
@@ -64,6 +68,12 @@ internal static class RegistrationEmitter
         {
             sb.AppendLine();
             sb.Append(closedBehaviors);
+        }
+
+        if (AgentTools.EmitRegistration(agentTools ?? Array.Empty<AgentToolInfo>()) is { } tools)
+        {
+            sb.AppendLine();
+            sb.Append(tools);
         }
 
         sb.AppendLine();
