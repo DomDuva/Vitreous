@@ -1,13 +1,1 @@
 #nullable enable
-[VITAGENTS001]Vitreous.Agents.Mcp.McpApprovalMode
-[VITAGENTS001]Vitreous.Agents.Mcp.McpApprovalMode.Elicit = 0 -> Vitreous.Agents.Mcp.McpApprovalMode
-[VITAGENTS001]Vitreous.Agents.Mcp.McpApprovalMode.Exclude = 1 -> Vitreous.Agents.Mcp.McpApprovalMode
-[VITAGENTS001]Vitreous.Agents.Mcp.McpApprovalMode.TrustClient = 2 -> Vitreous.Agents.Mcp.McpApprovalMode
-[VITAGENTS001]Vitreous.Agents.Mcp.VitreousMcpServerBuilderExtensions
-[VITAGENTS001]Vitreous.Agents.Mcp.VitreousMcpToolOptions
-[VITAGENTS001]Vitreous.Agents.Mcp.VitreousMcpToolOptions.ApprovalMode.get -> Vitreous.Agents.Mcp.McpApprovalMode
-[VITAGENTS001]Vitreous.Agents.Mcp.VitreousMcpToolOptions.ApprovalMode.set -> void
-[VITAGENTS001]Vitreous.Agents.Mcp.VitreousMcpToolOptions.Filter.get -> System.Func<Vitreous.Agents.VitreousAgentToolDescriptor!, bool>?
-[VITAGENTS001]Vitreous.Agents.Mcp.VitreousMcpToolOptions.Filter.set -> void
-[VITAGENTS001]Vitreous.Agents.Mcp.VitreousMcpToolOptions.VitreousMcpToolOptions() -> void
-[VITAGENTS001]static Vitreous.Agents.Mcp.VitreousMcpServerBuilderExtensions.WithVitreousAgentTools(this Microsoft.Extensions.DependencyInjection.IMcpServerBuilder! builder, System.Action<Vitreous.Agents.Mcp.VitreousMcpToolOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IMcpServerBuilder!
