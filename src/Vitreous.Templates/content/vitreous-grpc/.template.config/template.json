@@ -107,6 +107,8 @@
     "UseCaching": { "type": "computed", "value": "(caching != none)" },
     "Net8": { "type": "computed", "value": "(Framework == net8.0)" },
     "UseAspire": { "type": "computed", "value": "(aspire)" },
+    "UseAgents": { "type": "computed", "value": "(false)" },
+    "UseMcp": { "type": "computed", "value": "(false)" },
     "Aspire17": { "type": "computed", "value": "(Framework != net8.0 && Framework != net9.0)" },
     "AspireVersion": {
       "type": "generated",

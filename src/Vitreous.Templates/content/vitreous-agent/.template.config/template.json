@@ -1,0 +1,140 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "DomDuva",
+  "classifications": [ "Console", "AI", "Agents", "Vitreous", "CQRS" ],
+  "identity": "Vitreous.Templates.Agent",
+  "groupIdentity": "Vitreous.Templates.Agent",
+  "name": "Vitreous agent app",
+  "description": "A console chat app on Microsoft Agent Framework whose tools are Vitreous commands and queries, with approval by risk level, dry-run previews, an audit and call budgets. Optionally serves the same tools over MCP.",
+  "shortName": "vitreous-agent",
+  "tags": {
+    "language": "C#",
+    "type": "project"
+  },
+  "sourceName": "VitreousAgent.1",
+  "preferNameDirectory": true,
+  "guids": [
+    "6C1D9B2E-7A44-4F0E-9B13-52E8A0C4D701",
+    "6C1D9B2E-7A44-4F0E-9B13-52E8A0C4D702",
+    "6C1D9B2E-7A44-4F0E-9B13-52E8A0C4D703",
+    "6C1D9B2E-7A44-4F0E-9B13-52E8A0C4D704"
+  ],
+  "symbols": {
+    "Framework": {
+      "type": "parameter",
+      "description": "The target framework for the projects.",
+      "datatype": "choice",
+      "choices": [
+        { "choice": "net8.0", "description": "Target .NET 8" },
+        { "choice": "net9.0", "description": "Target .NET 9" },
+        { "choice": "net10.0", "description": "Target .NET 10 (LTS)" },
+        { "choice": "net11.0", "description": "Target .NET 11" }
+      ],
+      "enableQuotelessLiterals": true,
+      "replaces": "net10.0",
+      "defaultValue": "net10.0"
+    },
+    "vitreousVersion": {
+      "type": "parameter",
+      "datatype": "text",
+      "description": "The version of the Vitreous packages to reference. Defaults to the version these templates shipped with.",
+      "replaces": "VITREOUS_VERSION",
+      "defaultValue": "VITREOUS_PACKAGE_VERSION"
+    },
+    "mcp": {
+      "type": "parameter",
+      "datatype": "bool",
+      "description": "Also serve the tools over the Model Context Protocol: 'dotnet run -- mcp' starts a stdio MCP server.",
+      "defaultValue": "false"
+    },
+    "tests": {
+      "type": "parameter",
+      "datatype": "bool",
+      "description": "Add an xUnit test project with tool and chat tests (a scripted model, no network).",
+      "defaultValue": "true"
+    },
+    "skipRestore": {
+      "type": "parameter",
+      "datatype": "bool",
+      "description": "Skip the automatic restore of the projects on create.",
+      "defaultValue": "false"
+    },
+    "caching": { "type": "generated", "generator": "constant", "parameters": { "value": "none" } },
+    "UseValidation": { "type": "computed", "value": "(false)" },
+    "UseDevUI": { "type": "computed", "value": "(false)" },
+    "UseOpenApi": { "type": "computed", "value": "(false)" },
+    "UseHost": { "type": "computed", "value": "(true)" },
+    "UseFakeTime": { "type": "computed", "value": "(false)" },
+    "UseEfCore": { "type": "computed", "value": "(false)" },
+    "DbSqlite": { "type": "computed", "value": "(false)" },
+    "DbPostgres": { "type": "computed", "value": "(false)" },
+    "DbSqlServer": { "type": "computed", "value": "(false)" },
+    "DbMySql": { "type": "computed", "value": "(false)" },
+    "ServerDatabase": { "type": "computed", "value": "(false)" },
+    "UseGrpc": { "type": "computed", "value": "(false)" },
+    "UseBunit": { "type": "computed", "value": "(false)" },
+    "UseCaching": { "type": "computed", "value": "(false)" },
+    "Net8": { "type": "computed", "value": "(Framework == net8.0)" },
+    "UseAspire": { "type": "computed", "value": "(false)" },
+    "UseAgents": { "type": "computed", "value": "(true)" },
+    "UseMcp": { "type": "computed", "value": "(mcp)" }
+  },
+  "sources": [
+    {
+      "modifiers": [
+        { "exclude": [ ".config/**" ] },
+        { "condition": "(!tests)", "exclude": [ "tests/**" ] },
+        { "condition": "(!mcp)", "exclude": [ "src/VitreousAgent.1/Agent/McpServer.cs" ] },
+        { "condition": "(Net8)", "exclude": [ "VitreousAgent.1.slnx" ] },
+        { "condition": "(!Net8)", "exclude": [ "VitreousAgent.1.sln" ] },
+        { "exclude": [ "compose.yaml" ] }
+      ]
+    }
+  ],
+  "SpecialCustomOperations": {
+    "**/*.md": {
+      "operations": [
+        {
+          "type": "conditional",
+          "configuration": {
+            "actionableIf": [ "<!--#if" ],
+            "actionableElse": [ "<!--#else" ],
+            "actionableElseif": [ "<!--#elseif" ],
+            "endif": [ "<!--#endif" ],
+            "trim": true,
+            "wholeLine": true
+          }
+        }
+      ]
+    },
+    "**/*.slnx": {
+      "operations": [
+        {
+          "type": "conditional",
+          "configuration": {
+            "actionableIf": [ "<!--#if" ],
+            "actionableElse": [ "<!--#else" ],
+            "actionableElseif": [ "<!--#elseif" ],
+            "endif": [ "<!--#endif" ],
+            "trim": true,
+            "wholeLine": true
+          }
+        }
+      ]
+    }
+  },
+  "primaryOutputs": [
+    { "path": "src/VitreousAgent.1/VitreousAgent.1.csproj" },
+    { "condition": "(tests)", "path": "tests/VitreousAgent.1.Tests/VitreousAgent.1.Tests.csproj" }
+  ],
+  "postActions": [
+    {
+      "id": "restore",
+      "condition": "(!skipRestore)",
+      "description": "Restore NuGet packages required by these projects.",
+      "manualInstructions": [ { "text": "Run 'dotnet restore'" } ],
+      "actionId": "210D431B-A78B-4D2F-B762-4ED3E3EA9025",
+      "continueOnError": true
+    }
+  ]
+}

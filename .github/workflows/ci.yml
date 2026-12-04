@@ -71,6 +71,10 @@ jobs:
           for file in $(cd src/Vitreous && find skills -type f -not -path "skills/.claude-plugin/*"); do
             grep -qx "$file" <<< "$contents" || { echo "::error::$file is not packed in the Vitreous package"; exit 1; }
           done
+          agents=$(unzip -Z1 ./artifacts/Vitreous.Agents.${{ env.CI_PACKAGE_VERSION }}.nupkg)
+          for file in $(cd src/Vitreous.Agents && find skills -type f -not -path "skills/.claude-plugin/*"); do
+            grep -qx "$file" <<< "$agents" || { echo "::error::$file is not packed in the Vitreous.Agents package"; exit 1; }
+          done
 
       - name: Upload packages
         uses: actions/upload-artifact@v7
@@ -147,6 +151,10 @@ jobs:
           - { template: vitreous-console, name: net9.0, args: "-f net9.0" }
           - { template: vitreous-console, name: net10.0, args: "-f net10.0", items: true }
           - { template: vitreous-console, name: net11.0, args: "-f net11.0" }
+          - { template: vitreous-agent, name: net8.0, args: "-f net8.0" }
+          - { template: vitreous-agent, name: net9.0, args: "-f net9.0" }
+          - { template: vitreous-agent, name: net10.0, args: "-f net10.0" }
+          - { template: vitreous-agent, name: net11.0, args: "-f net11.0" }
           - { template: vitreous-worker, name: net8.0, args: "-f net8.0" }
           - { template: vitreous-worker, name: net9.0, args: "-f net9.0" }
           - { template: vitreous-worker, name: net10.0, args: "-f net10.0", items: true }
@@ -192,6 +200,8 @@ jobs:
           - { template: vitreous-api, name: aot, args: "--aot --caching memory", aot: true }
           - { template: vitreous-console, name: options off, args: "--validation false", project: My-Shop.Cli }
           - { template: vitreous-console, name: no tests, args: "--tests false" }
+          - { template: vitreous-agent, name: mcp, args: "--mcp", project: My-Shop.Assistant }
+          - { template: vitreous-agent, name: no tests, args: "--tests false" }
           - { template: vitreous-worker, name: options off, args: "--validation false", project: My-Shop.Jobs }
           - { template: vitreous-worker, name: no tests, args: "--tests false" }
           - { template: vitreous-worker, name: caching memory, args: "--caching memory" }
@@ -356,6 +366,32 @@ jobs:
           check "blank title" 2 "$(code add ' ')"
           check "not found" 1 "$(code show 42)"
           check "unknown verb" 2 "$(code nonsense)"
+
+      # The MCP server on stdio: a client without elicitation sees the four tools, reads the list,
+      # and can't delete without approval.
+      - name: Run the agent's MCP server
+        if: matrix.template == 'vitreous-agent' && contains(matrix.args, '--mcp')
+        working-directory: ${{ runner.temp }}/${{ env.PROJECT }}
+        run: |
+          requests=(
+            '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}'
+            '{"jsonrpc":"2.0","method":"notifications/initialized"}'
+            '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
+            '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"list_todos","arguments":{}}}'
+            '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"delete_todo","arguments":{"id":1}}}'
+          )
+          out=$( (printf '%s\n' "${requests[@]}"; sleep 10) | timeout 60 dotnet run --no-build --project "src/$PROJECT" -- mcp 2> mcp.log || true)
+
+          check() { # name expected actual
+            if [ "$2" != "$3" ]; then
+              echo "::error::$1: expected '$2', got '$3'"; echo "$out"; cat mcp.log; exit 1
+            fi
+            echo "ok   $1"
+          }
+          check "tools" '["add_todo","complete_todo","delete_todo","list_todos"]' "$(jq -c 'select(.id == 2) | [.result.tools[].name] | sort' <<< "$out")"
+          check "read-only hint" true "$(jq 'select(.id == 2) | .result.tools[] | select(.name == "list_todos") | .annotations.readOnlyHint' <<< "$out")"
+          check "list" 2 "$(jq 'select(.id == 3) | .result.content[0].text | fromjson | .total' <<< "$out")"
+          check "approval" '"APPROVAL_REQUIRED"' "$(jq 'select(.id == 4) | .result.content[0].text | fromjson | .error' <<< "$out")"
 
       # The first sample reminder is due right away. SIGTERM must end the worker with exit code 0.
       - name: Run the worker

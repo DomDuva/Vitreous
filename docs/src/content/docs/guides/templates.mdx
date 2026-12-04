@@ -29,6 +29,7 @@ dotnet run --project src/Shop
 | [`vitreous-grpc`](#vitreous-grpc) | An ASP.NET Core gRPC service |
 | [`vitreous-console`](#vitreous-console) | A command-line app on the .NET Generic Host |
 | [`vitreous-worker`](#vitreous-worker) | A background service that polls on a timer |
+| [`vitreous-agent`](#vitreous-agent) | A chat assistant on Microsoft Agent Framework whose tools are commands and queries |
 | [`vitreous-clean`](#vitreous-clean) | A layered solution: Domain, Application, Infrastructure and one of the hosts above |
 | [`vitreous-command`, `-query`, `-notification`, `-behavior`](#item-templates) | A message and its handler, or a pipeline behavior, in an existing project |
 
@@ -43,6 +44,7 @@ Each generated project has a `README.md` that explains its layout, how to run an
 - **A website:** `vitreous-razor` for pages that each handle their own requests, `vitreous-mvc` for controllers and views, or `vitreous-blazor` for an interactive UI written in C#.
 - **Service-to-service calls:** `vitreous-grpc`.
 - **A command-line tool or a background job:** `vitreous-console` or `vitreous-worker`.
+- **An AI assistant, or tools for an MCP client:** `vitreous-agent`.
 - **A larger app whose business rules need protecting:** `vitreous-clean`, with the host you'd have picked above, e.g. `--host api`.
 
 Every template runs as created. The options below add a database server, caching or an Aspire AppHost, and you can leave them all at their defaults to begin with.
@@ -271,6 +273,36 @@ await work(scope.ServiceProvider.GetRequiredService<ISender>());
 
 A failed `Result` is logged and tried again on the next tick, and an unexpected exception is logged instead of stopping the host. On Ctrl+C or SIGTERM, the handler that is running gets a cancelled token and nothing new starts. The timer and the handlers read the time from `TimeProvider`, so the tests move the clock forward instead of waiting.
 
+## `vitreous-agent`
+
+A chat assistant on Microsoft Agent Framework that manages a to-do list through [agent tools](/Vitreous/guides/agent-tools/): each tool is a command or query with `[AgentTool]`, and you approve each change in the console before it runs.
+
+```sh
+dotnet new vitreous-agent -n Shop.Assistant
+cd Shop.Assistant/src/Shop.Assistant
+dotnet user-secrets set Model:ApiKey <your key>
+dotnet run
+```
+
+```text
+src/Shop.Assistant/
+  Program.cs                  handlers, agent tools with a budget, and the model
+  appsettings.json            Model:Endpoint and Model:Name: OpenAI, Azure OpenAI or Ollama
+  Agent/
+    AgentChat.cs              the chat loop, and the approval prompt with a dry-run preview
+    ModelClient.cs            the OpenAI-compatible chat client
+    McpServer.cs              with --mcp: 'dotnet run -- mcp' serves the tools over MCP
+  Features/Todos/
+    ListTodos.cs              query, risk Read: runs without asking
+    AddTodo.cs                command, risk Write: approved each time
+    CompleteTodo.cs           with a dry run
+    DeleteTodo.cs             risk Destructive, with a dry run
+    TodoStore.cs              the to-dos, in memory
+tests/Shop.Assistant.Tests/   tool tests, and whole chats with a scripted model
+```
+
+Any OpenAI-compatible endpoint works, including [Ollama](https://ollama.com) on your machine (`http://localhost:11434/v1`). The tests use a scripted model, so they need no API key or network. With `--mcp`, `dotnet run -- mcp` serves the same tools to Claude Code, VS Code or Cursor over stdio, and tools that need approval ask through MCP elicitation.
+
 ## `vitreous-clean`
 
 The layers of Clean Architecture around a DDD aggregate, with an API, an MVC or Razor Pages app, a console app or a worker on top.
@@ -386,12 +418,13 @@ The app still runs on its own with `dotnet run --project src/Shop.Api`, with the
 |---|---|---|---|---|
 | `-f`, `--framework` | all | `net8.0` `net9.0` `net10.0` `net11.0` | `net10.0` | The target framework. Package versions follow it, e.g. `Microsoft.Extensions.Hosting` 9.x on `net9.0`. On `net8.0`, the solution is a `.sln` because the .NET 8 SDK can't read `.slnx`, and in the API templates Swashbuckle generates the OpenAPI document, because `AddOpenApi()` arrived in .NET 9. |
 | `--host` | `vitreous-clean` | `api` `mvc` `razor` `blazor` `grpc` `console` `worker` | `api` | The app on top of the layers. |
-| `--validation` | all | `true` `false` | `true` | Adds `Vitreous.FluentValidation` and a validator. |
-| `--caching` | all but `vitreous-console` | `none` `memory` `redis` | `none` | Caches a query (`GetTodoQuery`, `GetRecipientQuery` or `GetOrderQuery` becomes an `ICacheableQuery`). `memory` uses the in-memory `IDistributedCache`. `redis` uses `Vitreous.Caching.Redis`, reads the `Redis` connection string, and adds a `compose.yaml` that runs Redis locally. See [Caching](/Vitreous/guides/caching/). |
+| `--validation` | all but `vitreous-agent` | `true` `false` | `true` | Adds `Vitreous.FluentValidation` and a validator. |
+| `--caching` | all but `vitreous-console` and `vitreous-agent` | `none` `memory` `redis` | `none` | Caches a query (`GetTodoQuery`, `GetRecipientQuery` or `GetOrderQuery` becomes an `ICacheableQuery`). `memory` uses the in-memory `IDistributedCache`. `redis` uses `Vitreous.Caching.Redis`, reads the `Redis` connection string, and adds a `compose.yaml` that runs Redis locally. See [Caching](/Vitreous/guides/caching/). |
 | `--devui` | `vitreous-api`, `vitreous-mvc`, `vitreous-razor`, `vitreous-blazor`, `vitreous-clean` with a web host other than `grpc` | `true` `false` | `true` | Adds `Vitreous.DevUI`, which is on in Development only. |
 | `--database` | `vitreous-api`, `vitreous-clean` | `sqlite` `postgres` `sqlserver` `mysql` | `sqlite` | The database EF Core uses. Server databases get a `compose.yaml` and Testcontainers-based tests. See [Databases](#databases). |
 | `--aspire` | `vitreous-api`, `vitreous-mvc`, `vitreous-razor`, `vitreous-blazor`, `vitreous-grpc`, `vitreous-clean` with any host but `console` | `true` `false` | `false` | Adds an Aspire AppHost, which runs the app with its database and Redis in containers, and a ServiceDefaults project that sends the app's logs, traces and metrics to the Aspire dashboard. See [Aspire](#aspire). |
 | `--aot` | `vitreous-api` | `true` `false` | `false` | Publishes with Native AOT: `CreateSlimBuilder`, `PublishAot` and a source-generated `JsonSerializerContext` for every type an endpoint reads or writes. See [Native AOT](/Vitreous/guides/native-aot/). |
+| `--mcp` | `vitreous-agent` | `true` `false` | `false` | Adds `Vitreous.Agents.Mcp`: `dotnet run -- mcp` serves the tools over the Model Context Protocol on stdio. |
 | `--tests` | all | `true` `false` | `true` | Adds the xUnit test project, or projects. |
 | `--vitreous-version` | all | a version | the template pack's own | The version of the Vitreous packages to reference. |
 | `--no-restore` | all | | | Skips the restore after the project is created. |
@@ -412,6 +445,7 @@ dotnet new vitreous-clean -n Shop --host mvc --caching memory
 dotnet new vitreous-clean -n Shop --host grpc --database sqlserver
 dotnet new vitreous-clean -n Shop --database postgres --caching redis --aspire
 dotnet new vitreous-clean -n Shop --host console -f net9.0
+dotnet new vitreous-agent -n Shop.Assistant --mcp
 ```
 
 ## Item templates
