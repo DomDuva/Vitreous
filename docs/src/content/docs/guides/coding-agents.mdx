@@ -1,6 +1,6 @@
 ---
 title: Coding agents
-description: Agent skills that ship in the Vitreous package and keep a coding agent to Clean Architecture and DDD with Vitreous, and how to install them from NuGet or the Claude Code plugin marketplace.
+description: Agent skills that ship in the Vitreous packages and keep a coding agent to Clean Architecture, DDD and well-designed agent tools with Vitreous, and how to install them from NuGet or the Claude Code plugin marketplace.
 sidebar:
   order: 10
   badge:
@@ -12,12 +12,13 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 Coding agents such as Claude Code, GitHub Copilot and Codex write Vitreous code well on their own: they read the API from the package and these docs. Where they go wrong is design. Asked for a layered solution, they tend to put the business rules in the handlers, publish events from the handlers before anything is saved, and reference the source generator from more than one project.
 
-The `Vitreous` package ships two **agent skills** for that: instructions an agent loads when its task matches. They match the version of Vitreous you install.
+The Vitreous packages ship **agent skills** for that: instructions an agent loads when its task matches. They match the version of Vitreous you install. `Vitreous` ships the first two, and `Vitreous.Agents` the third.
 
 | Skill | The agent uses it when | What it keeps the agent to |
 |---|---|---|
 | `vitreous-clean-architecture` | creating a layered solution, adding a feature or project to one, or deciding where code goes | the dependency rule; which layer each message, handler, validator, behavior and `DbContext` goes in; EF Core through `IAppDbContext` with no repositories; the generator on the host only; one helper that maps `Error.Code` to HTTP |
 | `vitreous-ddd` | modelling or changing aggregates, value objects, business rules or domain events | aggregates with a private constructor and factories that return `Result`; `Error.Validation` and `Error.Conflict` for broken rules instead of exceptions; value objects and typed IDs; domain events recorded by the aggregate and published by the `DbContext` after `SaveChanges`; the EF Core mapping |
+| `vitreous-agent-tools` | adding or changing [agent tools](/Vitreous/guides/agent-tools/), or exposing an app to an agent or an MCP client | tool names and descriptions written as prompts; arguments the model can fill (bounded lists, no caller identity from the model); honest risk levels; errors instead of exceptions; `[Sensitive]` on secrets and personal data; dry runs and budgets |
 
 ## Install
 
@@ -42,6 +43,7 @@ The Vitreous repository is also a Claude Code plugin marketplace with the same s
 ```text
 /plugin marketplace add DomDuva/Vitreous
 /plugin install vitreous@vitreous
+/plugin install vitreous-agents@vitreous
 ```
 
 The plugin follows the repository's main branch, so it can describe API that isn't on nuget.org yet. Prefer the NuGet route when you want the skills of the version you installed.

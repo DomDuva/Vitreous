@@ -29,7 +29,7 @@ internal sealed partial class LoggingAuditSink(ILoggerFactory loggerFactory) : I
     [LoggerMessage(
         EventId = 10,
         Level = LogLevel.Information,
-        Message = "Agent tool {ToolName}: {Outcome} {ErrorCode} in {DurationMs:0.0} ms (call {CallId}, run {RunId}, cache hit {IsCacheHit}, dry run {IsDryRun})")]
+        Message = "Agent tool {ToolName}: {Outcome} in {DurationMs:0.0} ms (error {ErrorCode}, call {CallId}, run {RunId}, cache hit {IsCacheHit}, dry run {IsDryRun})")]
     private static partial void Called(
         ILogger logger,
         string toolName,

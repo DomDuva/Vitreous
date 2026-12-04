@@ -29,7 +29,8 @@ internal sealed class McpHost : IAsyncDisposable
     public static async Task<McpHost> StartAsync(
         Action<VitreousMcpToolOptions>? configure = null,
         Func<ElicitRequestParams, ElicitResult>? elicit = null,
-        ILoggerFactory? logs = null)
+        ILoggerFactory? logs = null,
+        Action<VitreousAgentToolOptions>? configureTools = null)
     {
         Pipe clientToServer = new(), serverToClient = new();
 
@@ -38,7 +39,7 @@ internal sealed class McpHost : IAsyncDisposable
         services.AddSingleton(logs ?? NullLoggerFactory.Instance);
         services.AddSingleton(typeof(ILogger<>), typeof(Logger<>));
         services.AddVitreousHandlers();
-        services.AddVitreousAgentTools();
+        services.AddVitreousAgentTools(configureTools ?? (_ => { }));
         services.AddMcpServer()
             .WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream())
             .WithVitreousAgentTools(configure);

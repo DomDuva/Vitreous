@@ -21,6 +21,21 @@
         "ddd",
         "efcore"
       ]
+    },
+    {
+      "name": "vitreous-agents",
+      "source": "./src/Vitreous.Agents/skills",
+      "description": "Designing AI agent tools with Vitreous.Agents: tool names and descriptions written as prompts, arguments the model can fill, risk levels and approval, errors the model can recover from, [Sensitive] arguments, dry runs and budgets. The same skill ships in the Vitreous.Agents NuGet package.",
+      "category": "development",
+      "tags": [
+        "dotnet",
+        "csharp",
+        "mediator",
+        "ai-agents",
+        "agent-framework",
+        "mcp",
+        "tools"
+      ]
     }
   ]
 }

@@ -167,7 +167,7 @@ public sealed class AuditTests
 
         var line = logs.Categorized.Should().ContainSingle(e => e.Category == "Vitreous.Agents.Audit").Subject;
         line.Level.Should().Be(LogLevel.Information);
-        line.Message.Should().StartWith("Agent tool explode: Faulted INTERNAL in ").And.Contain("run run-7");
+        line.Message.Should().StartWith("Agent tool explode: Faulted in ").And.Contain("error INTERNAL").And.Contain("run run-7");
         logs.Entries.Should().NotContain(e => e.Message.Contains("hunter2"));
     }
 
