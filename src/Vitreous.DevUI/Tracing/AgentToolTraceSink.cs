@@ -1,3 +1,5 @@
+// DocFX compiles with a Roslyn that reports [Experimental] (Vitreous.Agents) as obsolete (CS0612).
+#pragma warning disable CS0612
 using Vitreous.Agents;
 
 namespace Vitreous.DevUI.Tracing;
