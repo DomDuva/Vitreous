@@ -11,6 +11,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Vitreous.AgentsTests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../../src/Vitreous.Agents/Vitreous.Agents.csproj" />
   </ItemGroup>
 

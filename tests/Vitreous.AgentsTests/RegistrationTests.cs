@@ -9,7 +9,7 @@ public sealed class RegistrationTests
         var services = new ServiceCollection();
         services.AddSingleton<OrderStore>();
         services.AddScoped<ScopedMarker>();
-        services.AddVitreousHandlers();
+        services.AddVitreousHandlersWithoutAgentTools();
         return services;
     }
 

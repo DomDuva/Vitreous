@@ -5,6 +5,8 @@
     <RootNamespace>Vitreous.SourceGenerationTests</RootNamespace>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
+    <!-- VITAGENTS001: the agent tool API is experimental. -->
+    <NoWarn>$(NoWarn);VITAGENTS001</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -22,6 +24,8 @@
       letting us pass the assembly as a metadata reference to in-memory test compilations.
     -->
     <ProjectReference Include="..\..\src\Vitreous\Vitreous.csproj" />
+    <!-- Vitreous.Agents, so test compilations can use [AgentTool] and the generated tool registration. -->
+    <ProjectReference Include="..\..\src\Vitreous.Agents\Vitreous.Agents.csproj" />
     <!--
       Reference the generator as a plain assembly (NOT as an Analyzer) so we can instantiate
       VitreousGenerator directly in tests. The generator does NOT run on this test project.

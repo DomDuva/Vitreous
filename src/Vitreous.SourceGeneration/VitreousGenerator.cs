@@ -35,6 +35,7 @@ public sealed class VitreousGenerator : IIncrementalGenerator
     {
         public const string SourceTypes      = "VitreousSourceTypes";
         public const string ReferencedTypes  = "VitreousReferencedTypes";
+        public const string SourceAgentTools = "VitreousSourceAgentTools";
         public const string Discovery        = "VitreousDiscovery";
         public const string GeneratedSources = "VitreousGeneratedSources";
     }
@@ -58,9 +59,21 @@ public sealed class VitreousGenerator : IIncrementalGenerator
             .Select(static (compilation, ct) => ScanReferences(compilation, ct))
             .WithTrackingName(TrackingNames.ReferencedTypes);
 
+        // [AgentTool] messages (Vitreous.Agents). Nothing matches when the attribute isn't referenced.
+        var sourceAgentTools = context.SyntaxProvider
+            .ForAttributeWithMetadataName(
+                AgentTools.AttributeMetadataName,
+                predicate: static (node, _) => node is ClassDeclarationSyntax or RecordDeclarationSyntax or StructDeclarationSyntax,
+                transform: static (ctx, ct) => TransformAgentTool(ctx, ct))
+            .Where(static tool => tool is not null)
+            .Select(static (tool, _) => tool!)
+            .WithTrackingName(TrackingNames.SourceAgentTools)
+            .Collect();
+
         var discovery = sourceTypes
             .Combine(referencedTypes)
-            .Select(static (pair, _) => Merge(pair.Left, pair.Right))
+            .Combine(sourceAgentTools)
+            .Select(static (pair, _) => Merge(pair.Left.Left, pair.Left.Right, pair.Right))
             .WithTrackingName(TrackingNames.Discovery);
 
         var generatedSources = discovery
@@ -119,6 +132,15 @@ public sealed class VitreousGenerator : IIncrementalGenerator
         return new TypeModel(handlers, messages, diagnostics, behaviors, notification);
     }
 
+    private static AgentToolInfo? TransformAgentTool(GeneratorAttributeSyntaxContext ctx, CancellationToken ct)
+    {
+        if (ctx.TargetSymbol is not INamedTypeSymbol symbol || ctx.Attributes.IsEmpty)
+            return null;
+
+        var types = WellKnownTypes.Get(ctx.SemanticModel.Compilation);
+        return types is null ? null : AgentTools.FromSource(symbol, ctx.Attributes[0], types, ct);
+    }
+
     // Per-reference cache: a MetadataReference object is reused across compilations while the
     // reference is unchanged, so its handlers/messages are scanned once instead of per keystroke.
     private static readonly ConditionalWeakTable<MetadataReference, ReferenceScan> s_referenceScans = new();
@@ -127,19 +149,23 @@ public sealed class VitreousGenerator : IIncrementalGenerator
     {
         public static readonly ReferenceScan Empty = new(
             EquatableArray<HandlerInfo>.Empty, EquatableArray<MessageTypeInfo>.Empty,
-            EquatableArray<BehaviorInfo>.Empty, EquatableArray<TypeFacts>.Empty);
+            EquatableArray<BehaviorInfo>.Empty, EquatableArray<TypeFacts>.Empty, EquatableArray<AgentToolInfo>.Empty);
 
         public ReferenceScan(
             EquatableArray<HandlerInfo> handlers,
             EquatableArray<MessageTypeInfo> messages,
             EquatableArray<BehaviorInfo> behaviors,
-            EquatableArray<TypeFacts> notifications)
+            EquatableArray<TypeFacts> notifications,
+            EquatableArray<AgentToolInfo> agentTools)
         {
             Handlers = handlers;
             Messages = messages;
             Behaviors = behaviors;
             Notifications = notifications;
+            AgentTools = agentTools;
         }
+
+        public EquatableArray<AgentToolInfo> AgentTools { get; }
 
         public EquatableArray<HandlerInfo> Handlers { get; }
 
@@ -160,6 +186,7 @@ public sealed class VitreousGenerator : IIncrementalGenerator
         var messages = ImmutableArray.CreateBuilder<MessageTypeInfo>();
         var behaviors = ImmutableArray.CreateBuilder<BehaviorInfo>();
         var notifications = ImmutableArray.CreateBuilder<TypeFacts>();
+        var agentTools = ImmutableArray.CreateBuilder<AgentToolInfo>();
 
         foreach (var reference in compilation.References)
         {
@@ -170,6 +197,7 @@ public sealed class VitreousGenerator : IIncrementalGenerator
             messages.AddRange(scan.Messages);
             behaviors.AddRange(scan.Behaviors);
             notifications.AddRange(scan.Notifications);
+            agentTools.AddRange(scan.AgentTools);
         }
 
         var features = CoreFeatures.None;
@@ -179,13 +207,16 @@ public sealed class VitreousGenerator : IIncrementalGenerator
             features |= CoreFeatures.AddVitreousGenerated;
         if (types.GeneratedBehaviors is not null)
             features |= CoreFeatures.GeneratedBehaviors;
+        if (types.GeneratedAgentTools is not null)
+            features |= CoreFeatures.AgentTools;
 
         var behaviorModel = new BehaviorModel(
             new(behaviors.ToImmutable()),
             new(notifications.ToImmutable()),
             types.Unit is { } unit ? BehaviorClosing.Facts(unit) : null);
 
-        return new ReferenceModel(true, features, new(handlers.ToImmutable()), new(messages.ToImmutable()), behaviorModel);
+        return new ReferenceModel(
+            true, features, new(handlers.ToImmutable()), new(messages.ToImmutable()), behaviorModel, new(agentTools.ToImmutable()));
     }
 
     private static ReferenceScan ScanReference(
@@ -206,13 +237,13 @@ public sealed class VitreousGenerator : IIncrementalGenerator
         CollectFromNamespace(assembly.GlobalNamespace, types, found, ct);
         return new ReferenceScan(
             found.Handlers.ToEquatableArray(), found.Messages.ToEquatableArray(),
-            found.Behaviors.ToEquatableArray(), found.Notifications.ToEquatableArray());
+            found.Behaviors.ToEquatableArray(), found.Notifications.ToEquatableArray(), found.AgentTools.ToEquatableArray());
     }
 
-    private static DiscoveryResult Merge(ImmutableArray<TypeModel> sourceTypes, ReferenceModel references)
+    private static DiscoveryResult Merge(ImmutableArray<TypeModel> sourceTypes, ReferenceModel references, ImmutableArray<AgentToolInfo> sourceAgentTools)
     {
         if (!references.VitreousReferenced)
-            return new DiscoveryResult(false, CoreFeatures.None, EquatableArray<HandlerInfo>.Empty, EquatableArray<DiagnosticInfo>.Empty, BehaviorModel.Empty);
+            return new DiscoveryResult(false, CoreFeatures.None, EquatableArray<HandlerInfo>.Empty, EquatableArray<DiagnosticInfo>.Empty, BehaviorModel.Empty, EquatableArray<AgentToolInfo>.Empty);
 
         // Partial types produce one model per part that has a base list; keep each entry once.
         var handlers = sourceTypes.SelectMany(static t => t.Handlers)
@@ -258,7 +289,49 @@ public sealed class VitreousGenerator : IIncrementalGenerator
                     .ToEquatableArray(),
                 references.Behaviors.Unit);
 
-        return new DiscoveryResult(true, references.Features, handlers.ToEquatableArray(), diagnostics.ToEquatableArray(), behaviors);
+        var agentTools = MergeAgentTools(sourceAgentTools, references, diagnostics);
+
+        return new DiscoveryResult(true, references.Features, handlers.ToEquatableArray(), diagnostics.ToEquatableArray(), behaviors, agentTools);
+    }
+
+    /// <summary>
+    /// Combines the agent tools from source and references, adds their diagnostics and VIT005
+    /// (duplicate names), and returns the tools to register.
+    /// </summary>
+    private static EquatableArray<AgentToolInfo> MergeAgentTools(
+        ImmutableArray<AgentToolInfo> sourceTools,
+        ReferenceModel references,
+        List<DiagnosticInfo> diagnostics)
+    {
+        var tools = sourceTools
+            .Concat(references.AgentTools)
+            .GroupBy(static t => t.MessageFullName)   // partial types: one entry per attributed part
+            .Select(static g => g.First())
+            .OrderBy(static t => t.MessageFullName, StringComparer.Ordinal)
+            .ToList();
+
+        diagnostics.AddRange(tools.SelectMany(static t => t.Diagnostics));
+
+        // VIT005 — the model calls tools by name, so a name must be unique across assemblies.
+        foreach (var group in tools.Where(static t => t.CanRegister).GroupBy(static t => t.Name, StringComparer.Ordinal))
+        {
+            var duplicates = group.ToList();
+            if (duplicates.Count < 2)
+                continue;
+
+            var arguments = new[] { group.Key, string.Join(", ", duplicates.Select(static t => $"'{t.MessageFullName}'")) }.ToEquatableArray();
+            var locations = duplicates.Select(static t => t.Location).Where(static l => l is not null).ToList();
+            if (locations.Count == 0)
+                locations.Add(null);
+
+            foreach (var location in locations)
+                diagnostics.Add(new DiagnosticInfo(DiagnosticDescriptors.DuplicateAgentToolName.Id, location, arguments));
+        }
+
+        // An older Vitreous.Agents without GeneratedAgentTools: register nothing (scanning still works).
+        return (references.Features & CoreFeatures.AgentTools) == 0
+            ? EquatableArray<AgentToolInfo>.Empty
+            : tools.Where(static t => t.CanRegister).ToEquatableArray();
     }
 
     private static EquatableArray<GeneratedFile> Emit(DiscoveryResult result)
@@ -269,7 +342,7 @@ public sealed class VitreousGenerator : IIncrementalGenerator
         var handlers = result.Handlers.AsImmutableArray();
         return new[]
         {
-            new GeneratedFile("VitreousServiceCollectionExtensions.g.cs", RegistrationEmitter.EmitServiceCollectionExtensions(handlers, result.Features, result.Behaviors)),
+            new GeneratedFile("VitreousServiceCollectionExtensions.g.cs", RegistrationEmitter.EmitServiceCollectionExtensions(handlers, result.Features, result.Behaviors, result.AgentTools.AsImmutableArray())),
             new GeneratedFile("VitreousDispatcher.g.cs", RegistrationEmitter.EmitDispatcher(handlers, result.Features)),
         }.ToEquatableArray();
     }
@@ -405,6 +478,7 @@ public sealed class VitreousGenerator : IIncrementalGenerator
         public List<MessageTypeInfo> Messages { get; } = new();
         public List<BehaviorInfo> Behaviors { get; } = new();
         public List<TypeFacts> Notifications { get; } = new();
+        public List<AgentToolInfo> AgentTools { get; } = new();
     }
 
     private static void CollectFromNamespace(
@@ -442,6 +516,9 @@ public sealed class VitreousGenerator : IIncrementalGenerator
         // Only public types can be referenced from the generated code in another assembly.
         if (type.DeclaredAccessibility != Accessibility.Public)
             return;
+
+        if (AgentTools.FromMetadata(type, types) is { } agentTool)
+            found.AgentTools.Add(agentTool);
 
         if (!type.IsAbstract && !type.IsGenericType)
         {
@@ -623,7 +700,7 @@ public sealed class VitreousGenerator : IIncrementalGenerator
         SymbolDisplayFormat.FullyQualifiedFormat.AddMiscellaneousOptions(
             SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
 
-    private static string FullName(ITypeSymbol symbol) =>
+    internal static string FullName(ITypeSymbol symbol) =>
         symbol.ToDisplayString(s_fullNameFormat).Replace("global::", "");
 
     /// <summary>

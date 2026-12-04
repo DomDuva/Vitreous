@@ -41,6 +41,16 @@ internal sealed class WellKnownTypes
             .GetTypeByMetadataName("Vitreous.VitreousServiceCollectionExtensions")?
             .GetMembers("AddVitreousGenerated").Length > 0;
         GeneratedBehaviors = compilation.GetTypeByMetadataName("Vitreous.Internal.GeneratedBehaviors");
+
+        // Vitreous.Agents (0.9.0+): [AgentTool] messages, registered with their doc comments.
+        AgentToolAttribute  = compilation.GetTypeByMetadataName(AgentTools.AttributeMetadataName);
+        GeneratedAgentTools = compilation.GetTypeByMetadataName("Vitreous.Agents.Internal.GeneratedAgentTools");
+        DescriptionAttribute = compilation.GetTypeByMetadataName("System.ComponentModel.DescriptionAttribute");
+        JsonIgnoreAttribute  = compilation.GetTypeByMetadataName("System.Text.Json.Serialization.JsonIgnoreAttribute");
+        Dictionary           = compilation.GetTypeByMetadataName("System.Collections.Generic.IDictionary`2");
+        ReadOnlyDictionary   = compilation.GetTypeByMetadataName("System.Collections.Generic.IReadOnlyDictionary`2");
+        Enumerable           = compilation.GetTypeByMetadataName("System.Collections.Generic.IEnumerable`1");
+        CompilationAssembly  = compilation.Assembly;
     }
 
     // Handler interfaces
@@ -75,6 +85,16 @@ internal sealed class WellKnownTypes
 
     // Vitreous 0.4.0+: closed registrations for open-generic behaviors (Native AOT)
     public INamedTypeSymbol? GeneratedBehaviors { get; }
+
+    // Vitreous.Agents 0.9.0+: agent tools
+    public INamedTypeSymbol? AgentToolAttribute { get; }
+    public INamedTypeSymbol? GeneratedAgentTools { get; }
+    public INamedTypeSymbol? DescriptionAttribute { get; }
+    public INamedTypeSymbol? JsonIgnoreAttribute { get; }
+    public INamedTypeSymbol? Dictionary { get; }
+    public INamedTypeSymbol? ReadOnlyDictionary { get; }
+    public INamedTypeSymbol? Enumerable { get; }
+    public IAssemblySymbol CompilationAssembly { get; }
 
     /// <summary>
     /// Returns the well-known types for <paramref name="compilation"/>, or <see langword="null"/>

@@ -24,6 +24,10 @@
 [VITAGENTS001]Vitreous.Agents.IVitreousAgentTools.GetTools(System.Func<Vitreous.Agents.VitreousAgentToolDescriptor!, bool>! predicate) -> System.Collections.Generic.IReadOnlyList<Microsoft.Extensions.AI.AIFunction!>!
 [VITAGENTS001]Vitreous.Agents.IVitreousAgentTools.Tools.get -> System.Collections.Generic.IReadOnlyList<Microsoft.Extensions.AI.AIFunction!>!
 [VITAGENTS001]Vitreous.Agents.IVitreousAgentTools.TryGetTool(string! name, out Microsoft.Extensions.AI.AIFunction? tool) -> bool
+[VITAGENTS001]Vitreous.Agents.Internal.GeneratedAgentToolDocs
+[VITAGENTS001]Vitreous.Agents.Internal.GeneratedAgentToolDocs.GeneratedAgentToolDocs(string? summary) -> void
+[VITAGENTS001]Vitreous.Agents.Internal.GeneratedAgentToolDocs.Property(System.Type! declaringType, string! name, string! description) -> Vitreous.Agents.Internal.GeneratedAgentToolDocs!
+[VITAGENTS001]Vitreous.Agents.Internal.GeneratedAgentTools
 [VITAGENTS001]Vitreous.Agents.ToolRisk
 [VITAGENTS001]Vitreous.Agents.ToolRisk.Destructive = 2 -> Vitreous.Agents.ToolRisk
 [VITAGENTS001]Vitreous.Agents.ToolRisk.Read = 0 -> Vitreous.Agents.ToolRisk
@@ -59,6 +63,9 @@
 [VITAGENTS001]override Vitreous.Agents.VitreousAgentTool.Name.get -> string!
 [VITAGENTS001]override Vitreous.Agents.VitreousAgentToolDescriptor.ToString() -> string!
 [VITAGENTS001]static Vitreous.Agents.AgentToolCall.Current.get -> Vitreous.Agents.AgentToolCall?
+[VITAGENTS001]static Vitreous.Agents.Internal.GeneratedAgentTools.AddCommand<TCommand, TResult>(Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Vitreous.Agents.Internal.GeneratedAgentToolDocs? docs) -> void
+[VITAGENTS001]static Vitreous.Agents.Internal.GeneratedAgentTools.AddCommand<TCommand>(Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Vitreous.Agents.Internal.GeneratedAgentToolDocs? docs) -> void
+[VITAGENTS001]static Vitreous.Agents.Internal.GeneratedAgentTools.AddQuery<TQuery, TResult>(Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Vitreous.Agents.Internal.GeneratedAgentToolDocs? docs) -> void
 [VITAGENTS001]static Vitreous.Agents.VitreousAgentToolsServiceCollectionExtensions.AddVitreousAgentCommand<TCommand, TResult>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 [VITAGENTS001]static Vitreous.Agents.VitreousAgentToolsServiceCollectionExtensions.AddVitreousAgentCommand<TCommand>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 [VITAGENTS001]static Vitreous.Agents.VitreousAgentToolsServiceCollectionExtensions.AddVitreousAgentQuery<TQuery, TResult>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

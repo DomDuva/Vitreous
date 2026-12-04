@@ -78,10 +78,11 @@ internal sealed record ReferenceModel(
     CoreFeatures Features,
     EquatableArray<HandlerInfo> Handlers,
     EquatableArray<MessageTypeInfo> Messages,
-    BehaviorModel Behaviors)
+    BehaviorModel Behaviors,
+    EquatableArray<AgentToolInfo> AgentTools)
 {
     public static readonly ReferenceModel NotReferenced =
-        new(false, CoreFeatures.None, EquatableArray<HandlerInfo>.Empty, EquatableArray<MessageTypeInfo>.Empty, BehaviorModel.Empty);
+        new(false, CoreFeatures.None, EquatableArray<HandlerInfo>.Empty, EquatableArray<MessageTypeInfo>.Empty, BehaviorModel.Empty, EquatableArray<AgentToolInfo>.Empty);
 }
 
 /// <summary>
@@ -96,6 +97,7 @@ internal enum CoreFeatures
     DispatchTelemetry    = 1 << 0,   // Vitreous.Internal.DispatchTelemetry (0.4.0)
     AddVitreousGenerated = 1 << 1,   // VitreousServiceCollectionExtensions.AddVitreousGenerated (0.4.0)
     GeneratedBehaviors   = 1 << 2,   // Vitreous.Internal.GeneratedBehaviors + AddVitreousGeneratedBehaviors (0.4.0)
+    AgentTools           = 1 << 3,   // Vitreous.Agents.Internal.GeneratedAgentTools (Vitreous.Agents 0.9.0)
 }
 
 /// <summary>
@@ -106,7 +108,8 @@ internal sealed record DiscoveryResult(
     CoreFeatures Features,
     EquatableArray<HandlerInfo> Handlers,
     EquatableArray<DiagnosticInfo> Diagnostics,
-    BehaviorModel Behaviors);
+    BehaviorModel Behaviors,
+    EquatableArray<AgentToolInfo> AgentTools);   // the tools to register (only with CoreFeatures.AgentTools)
 
 /// <summary>A generated file: hint name and source text.</summary>
 internal sealed record GeneratedFile(string HintName, string Source);

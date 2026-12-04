@@ -99,7 +99,7 @@ internal sealed class VitreousAgentTools : IVitreousAgentTools
 
         return new VitreousAgentToolDescriptor(
             name,
-            ToolSchema.Description(requestType, attribute),
+            ToolSchema.Description(requestType, attribute, registration.Docs),
             requestType,
             registration.ResultType,
             registration.Kind,
@@ -107,6 +107,6 @@ internal sealed class VitreousAgentTools : IVitreousAgentTools
             attribute.SupportsDryRun,
             attribute.Tags ?? [],
             requiresApproval: options.RequireApprovalFor.Contains(risk),
-            ToolSchema.Create(requestType, options.JsonSerializerOptions));
+            ToolSchema.Create(requestType, options.JsonSerializerOptions, registration.Docs));
     }
 }

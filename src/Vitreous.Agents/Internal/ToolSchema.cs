@@ -9,9 +9,10 @@ internal static class ToolSchema
 {
     /// <summary>
     /// The argument schema of <paramref name="requestType"/>, with descriptions from
-    /// <see cref="System.ComponentModel.DescriptionAttribute"/> or, failing that, XML doc comments.
+    /// <see cref="System.ComponentModel.DescriptionAttribute"/> or, failing that, the doc comments
+    /// the source generator read (<paramref name="docs"/>) or the XML documentation file.
     /// </summary>
-    public static JsonElement Create(Type requestType, JsonSerializerOptions options)
+    public static JsonElement Create(Type requestType, JsonSerializerOptions options, GeneratedAgentToolDocs? docs = null)
     {
         if (options.TypeInfoResolver is null)
             UseReflectionResolver(options, requestType);
@@ -21,7 +22,10 @@ internal static class ToolSchema
             return AIJsonUtilities.CreateJsonSchema(
                 requestType,
                 serializerOptions: options,
-                inferenceOptions: new AIJsonSchemaCreateOptions { TransformSchemaNode = AddXmlDescription });
+                inferenceOptions: new AIJsonSchemaCreateOptions
+                {
+                    TransformSchemaNode = (context, schema) => AddDocDescription(context, schema, docs),
+                });
         }
         catch (NotSupportedException ex)
         {
@@ -29,21 +33,25 @@ internal static class ToolSchema
         }
     }
 
-    /// <summary>The tool description: the attribute, else [Description], else the XML summary.</summary>
-    public static string Description(Type requestType, AgentToolAttribute attribute) =>
+    /// <summary>
+    /// The tool description: the attribute, else [Description], else the XML summary (read at build
+    /// time by the source generator, else from the XML documentation file).
+    /// </summary>
+    public static string Description(Type requestType, AgentToolAttribute attribute, GeneratedAgentToolDocs? docs = null) =>
         attribute.Description
         ?? requestType.GetCustomAttribute<System.ComponentModel.DescriptionAttribute>()?.Description
+        ?? docs?.Summary
         ?? XmlDocumentation.ForType(requestType)
         ?? "";
 
-    private static JsonNode AddXmlDescription(AIJsonSchemaCreateContext context, JsonNode schema)
+    private static JsonNode AddDocDescription(AIJsonSchemaCreateContext context, JsonNode schema, GeneratedAgentToolDocs? docs)
     {
         if (schema is JsonObject node
             && !node.ContainsKey("description")
             && context.PropertyInfo is { } property
             && context.DeclaringType is { } declaringType
             && MemberName(property) is { } name
-            && XmlDocumentation.ForProperty(declaringType, name) is { } description)
+            && (docs?.ForProperty(declaringType, name) ?? XmlDocumentation.ForProperty(declaringType, name)) is { } description)
         {
             node["description"] = description;
         }
