@@ -71,6 +71,9 @@ internal sealed class AgentToolRegistration<TRequest, TResult>(
         // Built on the tool's first audited call; the masked arguments themselves are only built when a sink reads them.
         private SensitiveArguments Sensitive => _sensitive ??= SensitiveArguments.For(_requestInfo);
 
+        public override JsonElement MaskArguments(IEnumerable<KeyValuePair<string, object?>>? arguments) =>
+            Sensitive.Mask(ArgumentBinder.Write(arguments, _runtime.SerializerOptions));
+
         protected override async ValueTask<object?> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken) =>
             await RunAsync(arguments, dryRun: false, cancellationToken).ConfigureAwait(false);
 

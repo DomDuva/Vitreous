@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>$(VitreousTargetFrameworks)</TargetFrameworks>
+    <RootNamespace>Vitreous.Agents.Mcp</RootNamespace>
+    <AssemblyName>Vitreous.Agents.Mcp</AssemblyName>
+    <Description>Serves Vitreous agent tools over the Model Context Protocol: commands and queries marked [AgentTool] become MCP server tools, with risk levels as tool annotations and approval through MCP elicitation.</Description>
+    <PackageTags>mediator;cqrs;ai;agents;mcp;model-context-protocol;tools;function-calling</PackageTags>
+    <IsPackable>true</IsPackable>
+    <IsAotCompatible>true</IsAotCompatible>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- VITAGENTS001: Vitreous.Agents is experimental, and so is this package. MEAI001: approval types. -->
+    <NoWarn>$(NoWarn);VITAGENTS001;MEAI001</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Vitreous.Agents/Vitreous.Agents.csproj" />
+    <PackageReference Include="ModelContextProtocol" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Vitreous.Agents.McpTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+</Project>

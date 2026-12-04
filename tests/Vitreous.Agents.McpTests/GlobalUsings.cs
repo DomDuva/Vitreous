@@ -1,0 +1,10 @@
+global using System.Text.Json;
+global using FluentAssertions;
+global using Microsoft.Extensions.DependencyInjection;
+global using ModelContextProtocol.Client;
+global using ModelContextProtocol.Protocol;
+global using Vitreous;
+global using Vitreous.Abstractions;
+global using Vitreous.Agents;
+global using Vitreous.Agents.Mcp;
+global using Xunit;

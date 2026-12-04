@@ -51,6 +51,15 @@ public abstract class VitreousAgentTool : AIFunction
     /// <inheritdoc/>
     public override IReadOnlyDictionary<string, object?> AdditionalProperties => _additionalProperties;
 
+    /// <summary>
+    /// The arguments as one JSON object, with the value of every property marked
+    /// <see cref="SensitiveAttribute"/> replaced by <c>"***"</c>, as the audit records them. Use it to
+    /// show a call on an approval screen without showing its secrets.
+    /// </summary>
+    /// <param name="arguments">The model's arguments, as in <see cref="FunctionCallContent.Arguments"/>.</param>
+    /// <exception cref="JsonException">An argument value cannot be written as JSON.</exception>
+    public abstract JsonElement MaskArguments(IEnumerable<KeyValuePair<string, object?>>? arguments);
+
     // One call: budget, binding, the send, and the audit. Previews pass dryRun: true.
     internal abstract ValueTask<JsonElement> RunAsync(AIFunctionArguments arguments, bool dryRun, CancellationToken cancellationToken);
 }

@@ -85,6 +85,7 @@
 [VITAGENTS001]Vitreous.Agents.VitreousAgentToolOptions.RequireApprovalFor.get -> System.Collections.Generic.ISet<Vitreous.Agents.ToolRisk>!
 [VITAGENTS001]Vitreous.Agents.VitreousAgentToolOptions.VitreousAgentToolOptions() -> void
 [VITAGENTS001]Vitreous.Agents.VitreousAgentToolsServiceCollectionExtensions
+[VITAGENTS001]abstract Vitreous.Agents.VitreousAgentTool.MaskArguments(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, object?>>? arguments) -> System.Text.Json.JsonElement
 [VITAGENTS001]const Vitreous.Agents.AgentToolCall.CallIdKey = "vitreous.callId" -> string!
 [VITAGENTS001]const Vitreous.Agents.AgentToolCall.RunIdKey = "vitreous.runId" -> string!
 [VITAGENTS001]const Vitreous.Agents.VitreousAgentTool.DryRunPropertyKey = "vitreous.dryRun" -> string!
