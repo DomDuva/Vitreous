@@ -261,6 +261,50 @@
       animation: pulse 1.2s ease-in-out infinite;
     }
 
+    .agent-badge {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 3px;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      background: rgba(245,158,11,0.15);
+      color: #fbbf24;
+      margin-left: 8px;
+      vertical-align: middle;
+      flex-shrink: 0;
+    }
+    .agent-badge.dry { background: rgba(100,116,139,0.2); color: var(--muted); }
+    .pill.agent.active { background: var(--warning); border-color: var(--warning); color: #111; }
+
+    /* Agent view: dispatches grouped by run, then by tool call */
+    .agent-run {
+      padding: 10px 16px 4px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+    }
+    .agent-run .id { text-transform: none; letter-spacing: 0; font-family: var(--font-mono); }
+    .agent-call {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      padding: 6px 16px 6px 28px;
+      font-size: 12px;
+      color: var(--text);
+      border-bottom: 1px solid var(--border);
+      background: rgba(245,158,11,0.04);
+    }
+    .agent-call .tool { font-weight: 600; }
+    .agent-call .meta { color: var(--muted); font-size: 11px; }
+    .agent-group .trace-row .trace-summary { padding-left: 40px; }
+    .agent-info { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; font-size: 12px; }
+    .agent-info dt { color: var(--muted); }
+    .agent-info dd { margin: 0; overflow-wrap: anywhere; }
+
     .cached-badge {
       display: inline-block;
       padding: 1px 6px;
@@ -424,6 +468,7 @@
     <button class="pill query" data-filter="query">Query</button>
     <button class="pill notification" data-filter="notification">Notification</button>
     <button class="pill streamquery" data-filter="streamquery">Stream</button>
+    <button class="pill agent" data-filter="agent" title="Dispatches made by agent tool calls, grouped by run and call">Agent</button>
   </div>
   <div class="filter-pills">
     <button class="pill success" data-filter="success">Success</button>
@@ -490,13 +535,17 @@
   // ── Filtering ──────────────────────────────────────────────────────────────
   function passesFilters(t) {
     const cat = String(t.category ?? '').toLowerCase();
-    if (activeFilter !== 'all' && cat !== activeFilter) return false;
+    if (activeFilter === 'agent') {
+      if (!t.agentTool) return false;
+    } else if (activeFilter !== 'all' && cat !== activeFilter) return false;
     // For in-progress streams isSuccess is false until setup fails; treat them
     // as 'success' for outcome filtering so they appear in the default view.
     const effectiveSuccess = (cat === 'streamquery' && t.isComplete === false) ? true : t.isSuccess;
     if (activeOutcome === 'success' && !effectiveSuccess) return false;
     if (activeOutcome === 'failure' &&  effectiveSuccess) return false;
-    if (searchText && !t.messageType?.toLowerCase().includes(searchText)) return false;
+    if (searchText
+        && !t.messageType?.toLowerCase().includes(searchText)
+        && !t.agentTool?.toolName?.toLowerCase().includes(searchText)) return false;
     return true;
   }
 
@@ -524,6 +573,7 @@
 
   // Inserts or replaces one row instead of re-rendering the whole list on every event.
   function showTrace(trace) {
+    if (activeFilter === 'agent') { render(); return; }
     const list     = document.getElementById('trace-list');
     const existing = list.querySelector(`.trace-row[data-id="${trace.id}"]`);
 
@@ -547,7 +597,7 @@
     const empty  = document.getElementById('empty-state');
     const traces = filteredTraces();
 
-    list.querySelectorAll('.trace-row').forEach(r => r.remove());
+    list.querySelectorAll('.trace-row, .agent-group').forEach(r => r.remove());
 
     if (traces.length === 0) {
       empty.style.display = 'flex';
@@ -555,9 +605,55 @@
     }
     empty.style.display = 'none';
 
+    if (activeFilter === 'agent') {
+      renderAgentGroups(list, traces);
+      return;
+    }
+
     const reversed = [...traces].reverse();
     for (const trace of reversed) {
       list.appendChild(buildRow(trace));
+    }
+  }
+
+  // Runs (newest activity first) → tool calls → the dispatches each call made, in order.
+  function renderAgentGroups(list, traces) {
+    // "last" is the arrival order of the newest trace: timestamps tie within a millisecond.
+    const runs = new Map();
+    for (const [index, t] of traces.entries()) {
+      const runKey  = t.agentTool.runId ?? '';
+      const callKey = t.agentTool.callId ?? ('trace:' + t.id);
+      if (!runs.has(runKey)) runs.set(runKey, { calls: new Map(), last: 0 });
+      const run = runs.get(runKey);
+      if (!run.calls.has(callKey)) run.calls.set(callKey, { tool: t.agentTool, traces: [], last: 0 });
+      const call = run.calls.get(callKey);
+      call.traces.push(t);
+      call.last = index;
+      run.last  = index;
+    }
+
+    const byNewest = (a, b) => b.last - a.last;
+    for (const [runId, run] of [...runs.entries()].sort((a, b) => byNewest(a[1], b[1]))) {
+      const group = document.createElement('div');
+      group.className = 'agent-group';
+      const calls = [...run.calls.values()].sort(byNewest);
+      group.innerHTML = `<div class="agent-run">${runId ? 'Run <span class="id">' + esc(runId) + '</span>' : 'No run id'} · ${calls.length} tool call${calls.length !== 1 ? 's' : ''}</div>`;
+
+      for (const call of calls) {
+        const header = document.createElement('div');
+        header.className = 'agent-call';
+        const failed = call.traces.some(t => !t.isSuccess);
+        header.innerHTML = `
+          <span class="tool">${esc(call.tool.toolName)}</span>
+          <span class="meta">${esc(call.tool.risk)}${call.tool.callId ? ' · ' + esc(call.tool.callId) : ''}</span>
+          ${call.tool.isDryRun ? '<span class="agent-badge dry">DRY RUN</span>' : ''}
+          ${failed ? '<span class="status-text error">failed</span>' : ''}`;
+        group.appendChild(header);
+        // A trace is recorded when its dispatch ends, so order by start: the outer send first.
+        const started = t => (Date.parse(t.timestamp) || 0) - (parseDurationMs(t.duration) ?? 0);
+        for (const t of [...call.traces].sort((a, b) => started(a) - started(b))) group.appendChild(buildRow(t));
+      }
+      list.appendChild(group);
     }
   }
 
@@ -601,7 +697,7 @@
       <div class="trace-summary">
         <div class="trace-indicator ${indicatorClass}"></div>
         <div class="category-badge ${cat}">${cat === 'streamquery' ? 'stream' : cat}</div>
-        <div class="trace-type" title="${esc(trace.messageTypeFullName)}">${esc(trace.messageType)}${trace.isCacheHit ? '<span class="cached-badge">Cached</span>' : ''}</div>
+        <div class="trace-type" title="${esc(trace.messageTypeFullName)}">${esc(trace.messageType)}${trace.isCacheHit ? '<span class="cached-badge">Cached</span>' : ''}${trace.agentTool && activeFilter !== 'agent' ? `<span class="agent-badge" title="Agent tool call">${esc(trace.agentTool.toolName)}</span>` : ''}</div>
         <div class="trace-duration">${durText}</div>
         ${statusHtml}
         <div class="trace-time">${time}</div>
@@ -663,6 +759,21 @@
             ? buildErrorBox(trace.error)
             : '<p class="no-data">No output.</p>')}
     </div>`);
+
+    // Agent tab: the tool call this dispatch ran in
+    if (trace.agentTool) {
+      const a = trace.agentTool;
+      tabs.push({ id: 'agent', label: 'Agent' });
+      panels.push(`<div class="detail-panel" data-panel="agent">
+        <dl class="agent-info">
+          <dt>Tool</dt><dd>${esc(a.toolName)}</dd>
+          <dt>Risk</dt><dd>${esc(a.risk)}</dd>
+          <dt>Call id</dt><dd>${a.callId ? esc(a.callId) : '—'}</dd>
+          <dt>Run id</dt><dd>${a.runId ? esc(a.runId) : '—'}</dd>
+          <dt>Dry run</dt><dd>${a.isDryRun ? 'yes' : 'no'}</dd>
+        </dl>
+      </div>`);
+    }
 
     // Logs tab
     const logCount = (trace.logs ?? []).length;
@@ -740,7 +851,7 @@
     btn.addEventListener('click', () => {
       const f = btn.dataset.filter;
 
-      if (f === 'all' || f === 'command' || f === 'query' || f === 'notification' || f === 'streamquery') {
+      if (f === 'all' || f === 'command' || f === 'query' || f === 'notification' || f === 'streamquery' || f === 'agent') {
         document.querySelectorAll('[data-filter]').forEach(b => b.classList.remove('active'));
         activeFilter  = f;
         activeOutcome = 'all';

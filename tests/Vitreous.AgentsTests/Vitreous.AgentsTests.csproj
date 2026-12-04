@@ -33,6 +33,8 @@
   <ItemGroup>
     <ProjectReference Include="../../src/Vitreous.Agents/Vitreous.Agents.csproj" />
     <ProjectReference Include="../../src/Vitreous.Caching/Vitreous.Caching.csproj" />
+    <!-- The DevUI Agent view. -->
+    <ProjectReference Include="../../src/Vitreous.DevUI/Vitreous.DevUI.csproj" />
     <ProjectReference Include="../Vitreous.AgentsTests.InvalidTools/Vitreous.AgentsTests.InvalidTools.csproj" />
     <ProjectReference Include="../../src/Vitreous.SourceGeneration/Vitreous.SourceGeneration.csproj"
                       OutputItemType="Analyzer"

@@ -9,6 +9,8 @@
     <IsPackable>true</IsPackable>
     <!-- Allow the ASP.NET Core framework ref; workloads may vary across environments -->
     <AllowMissingPrunePackageData>true</AllowMissingPrunePackageData>
+    <!-- VITAGENTS001: Vitreous.Agents is experimental; DevUI only reads its call context. -->
+    <NoWarn>$(NoWarn);VITAGENTS001</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -17,10 +19,13 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Vitreous\Vitreous.csproj" />
+    <!-- The Agent view: traces record the agent tool call they ran in. -->
+    <ProjectReference Include="..\Vitreous.Agents\Vitreous.Agents.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="Vitreous.UnitTests" />
+    <InternalsVisibleTo Include="Vitreous.AgentsTests" />
   </ItemGroup>
 
   <!-- Embed the single-file UI as an assembly resource -->

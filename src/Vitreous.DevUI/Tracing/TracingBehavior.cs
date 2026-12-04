@@ -131,7 +131,8 @@ public sealed class TracingBehavior<TMessage, TResult> : IPipelineBehavior<TMess
             SerializedInput     = _serializer.SerializePayload(message),
             SerializedOutput    = output,
             Logs                = logs,
-            CorrelationId       = Activity.Current?.TraceId.ToString()
+            CorrelationId       = Activity.Current?.TraceId.ToString(),
+            AgentTool           = AgentToolTrace.FromCurrent()
         };
 }
 
@@ -197,7 +198,8 @@ public sealed class NotificationTracingBehavior<TNotification> : INotificationPi
                 SerializedInput     = _serializer.SerializePayload(notification),
                 SerializedOutput    = null,
                 Logs                = traceCtx.GetLogs(),
-                CorrelationId       = Activity.Current?.TraceId.ToString()
+                CorrelationId       = Activity.Current?.TraceId.ToString(),
+                AgentTool           = AgentToolTrace.FromCurrent()
             };
 
             _store.Append(trace);

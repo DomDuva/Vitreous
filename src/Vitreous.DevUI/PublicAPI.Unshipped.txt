@@ -1,1 +1,23 @@
 #nullable enable
+Vitreous.DevUI.Tracing.AgentToolTrace
+Vitreous.DevUI.Tracing.AgentToolTrace.<Clone>$() -> Vitreous.DevUI.Tracing.AgentToolTrace!
+Vitreous.DevUI.Tracing.AgentToolTrace.AgentToolTrace(string! ToolName, string? CallId, string? RunId, string! Risk, bool IsDryRun) -> void
+Vitreous.DevUI.Tracing.AgentToolTrace.CallId.get -> string?
+Vitreous.DevUI.Tracing.AgentToolTrace.CallId.init -> void
+Vitreous.DevUI.Tracing.AgentToolTrace.Deconstruct(out string! ToolName, out string? CallId, out string? RunId, out string! Risk, out bool IsDryRun) -> void
+Vitreous.DevUI.Tracing.AgentToolTrace.Equals(Vitreous.DevUI.Tracing.AgentToolTrace? other) -> bool
+Vitreous.DevUI.Tracing.AgentToolTrace.IsDryRun.get -> bool
+Vitreous.DevUI.Tracing.AgentToolTrace.IsDryRun.init -> void
+Vitreous.DevUI.Tracing.AgentToolTrace.Risk.get -> string!
+Vitreous.DevUI.Tracing.AgentToolTrace.Risk.init -> void
+Vitreous.DevUI.Tracing.AgentToolTrace.RunId.get -> string?
+Vitreous.DevUI.Tracing.AgentToolTrace.RunId.init -> void
+Vitreous.DevUI.Tracing.AgentToolTrace.ToolName.get -> string!
+Vitreous.DevUI.Tracing.AgentToolTrace.ToolName.init -> void
+Vitreous.DevUI.Tracing.ExecutionTrace.AgentTool.get -> Vitreous.DevUI.Tracing.AgentToolTrace?
+Vitreous.DevUI.Tracing.ExecutionTrace.AgentTool.init -> void
+override Vitreous.DevUI.Tracing.AgentToolTrace.Equals(object? obj) -> bool
+override Vitreous.DevUI.Tracing.AgentToolTrace.GetHashCode() -> int
+override Vitreous.DevUI.Tracing.AgentToolTrace.ToString() -> string!
+static Vitreous.DevUI.Tracing.AgentToolTrace.operator !=(Vitreous.DevUI.Tracing.AgentToolTrace? left, Vitreous.DevUI.Tracing.AgentToolTrace? right) -> bool
+static Vitreous.DevUI.Tracing.AgentToolTrace.operator ==(Vitreous.DevUI.Tracing.AgentToolTrace? left, Vitreous.DevUI.Tracing.AgentToolTrace? right) -> bool

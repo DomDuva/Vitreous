@@ -80,6 +80,7 @@ internal sealed class AgentToolRegistration<TRequest, TResult>(
             var startedAt = time.GetUtcNow();
             var started   = time.GetTimestamp();
             var call      = CreateCall(arguments, dryRun);
+            var activity  = AgentToolTelemetry.Start(Descriptor, call);
 
             await using var scope = _runtime.ScopeFactory.CreateAsyncScope();
 
@@ -120,6 +121,7 @@ internal sealed class AgentToolRegistration<TRequest, TResult>(
             {
                 AgentToolCall.Current   = previousCall;
                 VitreousContext.Current = previousAnnotations;
+                AgentToolTelemetry.Stop(activity, Descriptor, AgentToolOutcome.Canceled, null, isCacheHit: false);
                 await AuditAsync(scope, call, argumentsJson, AgentToolOutcome.Canceled, null, startedAt, started, annotations).ConfigureAwait(false);
                 throw;
             }
@@ -138,6 +140,7 @@ internal sealed class AgentToolRegistration<TRequest, TResult>(
                 VitreousContext.Current = previousAnnotations;
             }
 
+            AgentToolTelemetry.Stop(activity, Descriptor, outcome, errorCode, outcome == AgentToolOutcome.Succeeded && annotations.IsCacheHit);
             await AuditAsync(scope, call, argumentsJson, outcome, errorCode, startedAt, started, annotations).ConfigureAwait(false);
             return output;
         }

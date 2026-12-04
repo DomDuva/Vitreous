@@ -84,6 +84,12 @@ public sealed class ExecutionTrace
     /// <summary>Optional correlation identifier from <c>Activity.Current</c> or HTTP headers.</summary>
     public string? CorrelationId { get; init; }
 
+    /// <summary>
+    /// The agent tool call this dispatch ran in, or <see langword="null"/> when it was not part of
+    /// one. Every dispatch of a call, including the ones its handler sends, has the same call.
+    /// </summary>
+    public AgentToolTrace? AgentTool { get; init; }
+
     // ── Stream-specific properties ─────────────────────────────────────────────
 
     /// <summary>
@@ -120,4 +126,20 @@ public sealed record ErrorSnapshot(string Code, string Message, string? Exceptio
     /// <summary>Snapshot of a failure <see cref="Vitreous.Error"/>.</summary>
     public static ErrorSnapshot FromError(Vitreous.Error error) =>
         new(error.Code, error.Message, error.Exception?.GetType().FullName, error.Exception?.ToString());
+}
+
+/// <summary>The agent tool call a traced dispatch ran in (see <c>Vitreous.Agents</c>).</summary>
+/// <param name="ToolName">The tool name the model called.</param>
+/// <param name="CallId">The model's function call id, when the host passed it.</param>
+/// <param name="RunId">The agent run id, when the host passed it.</param>
+/// <param name="Risk">The tool's risk level: <c>read</c>, <c>write</c> or <c>destructive</c>.</param>
+/// <param name="IsDryRun">Whether the call was a preview.</param>
+public sealed record AgentToolTrace(string ToolName, string? CallId, string? RunId, string Risk, bool IsDryRun)
+{
+    /// <summary>The agent tool call in progress, or <see langword="null"/> outside one.</summary>
+    internal static AgentToolTrace? FromCurrent() =>
+        Vitreous.Agents.AgentToolCall.Current is { } call ? From(call.Tool, call.CallId, call.RunId, call.IsDryRun) : null;
+
+    internal static AgentToolTrace From(Vitreous.Agents.VitreousAgentToolDescriptor tool, string? callId, string? runId, bool isDryRun) =>
+        new(tool.Name, callId, runId, tool.Risk.ToString().ToLowerInvariant(), isDryRun);
 }
