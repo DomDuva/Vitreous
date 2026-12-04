@@ -158,6 +158,7 @@ Everything lives on the [documentation site](https://domduva.github.io/Vitreous/
 - [Mapping errors to HTTP status codes](https://domduva.github.io/Vitreous/guides/http-error-mapping/)
 - [Putting it all together](https://domduva.github.io/Vitreous/guides/putting-it-all-together/)
 - [Clean Architecture and DDD](https://domduva.github.io/Vitreous/guides/clean-architecture-ddd/)
+- [Coding agents](https://domduva.github.io/Vitreous/guides/coding-agents/): agent skills for Clean Architecture and DDD, in the package
 - [Migrating from MediatR](https://domduva.github.io/Vitreous/guides/migrating-from-mediatr/)
 
 **Reference**

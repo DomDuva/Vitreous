@@ -18,4 +18,13 @@
     <None Include="..\..\README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 
+  <!--
+    Agent skills, at skills/<package-id>-<skill>/SKILL.md in the package, where the
+    dotnet-package-skills tool looks for them. The same folder backs the Claude Code plugin
+    marketplace in .claude-plugin/. SkillsTests checks that the Vitreous API they name exists.
+  -->
+  <ItemGroup>
+    <None Include="skills/**/*" Exclude="skills/.claude-plugin/**" Pack="true" PackagePath="skills/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
 </Project>

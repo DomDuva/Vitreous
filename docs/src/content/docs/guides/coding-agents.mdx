@@ -1,0 +1,58 @@
+---
+title: Coding agents
+description: Agent skills that ship in the Vitreous package and keep a coding agent to Clean Architecture and DDD with Vitreous, and how to install them from NuGet or the Claude Code plugin marketplace.
+sidebar:
+  order: 10
+  badge:
+    text: 0.8.0+
+    variant: note
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+Coding agents such as Claude Code, GitHub Copilot and Codex write Vitreous code well on their own: they read the API from the package and these docs. Where they go wrong is design. Asked for a layered solution, they tend to put the business rules in the handlers, publish events from the handlers before anything is saved, and reference the source generator from more than one project.
+
+The `Vitreous` package ships two **agent skills** for that: instructions an agent loads when its task matches. They match the version of Vitreous you install.
+
+| Skill | The agent uses it when | What it keeps the agent to |
+|---|---|---|
+| `vitreous-clean-architecture` | creating a layered solution, adding a feature or project to one, or deciding where code goes | the dependency rule; which layer each message, handler, validator, behavior and `DbContext` goes in; EF Core through `IAppDbContext` with no repositories; the generator on the host only; one helper that maps `Error.Code` to HTTP |
+| `vitreous-ddd` | modelling or changing aggregates, value objects, business rules or domain events | aggregates with a private constructor and factories that return `Result`; `Error.Validation` and `Error.Conflict` for broken rules instead of exceptions; value objects and typed IDs; domain events recorded by the aggregate and published by the `DbContext` after `SaveChanges`; the EF Core mapping |
+
+## Install
+
+<Tabs syncKey="agent">
+<TabItem label="From NuGet">
+
+[`dotnet-package-skills`](https://www.nuget.org/packages/dotnet-package-skills) copies the skills of the packages your solution references into a folder your agent reads. Run it in the folder with your solution:
+
+```sh
+dotnet tool install -g dotnet-package-skills --prerelease
+dotnet-package-skills install                               # .agents/skills, for most agents
+dotnet-package-skills install --destination .claude/skills  # Claude Code
+```
+
+It reads only packages your projects reference directly, which `Vitreous` always is. Run it again after you upgrade Vitreous, so the skills match the version you use. Commit the copied folder if your team shares the agent setup.
+
+</TabItem>
+<TabItem label="Claude Code plugin">
+
+The Vitreous repository is also a Claude Code plugin marketplace with the same skills:
+
+```text
+/plugin marketplace add DomDuva/Vitreous
+/plugin install vitreous@vitreous
+```
+
+The plugin follows the repository's main branch, so it can describe API that isn't on nuget.org yet. Prefer the NuGet route when you want the skills of the version you installed.
+
+</TabItem>
+</Tabs>
+
+[`dotnet new vitreous-clean`](/Vitreous/guides/templates/#vitreous-clean) creates a solution in this layout, and its README has the same commands.
+
+## Other help for agents
+
+- **These docs as text.** [`llms.txt`](https://domduva.github.io/Vitreous/llms.txt) is a short summary with links, [`llms-full.txt`](https://domduva.github.io/Vitreous/llms-full.txt) the whole site in one file, and [`llms-small.txt`](https://domduva.github.io/Vitreous/llms-small.txt) a shorter version without the API reference.
+- **What actually ran.** With the [developer UI](/Vitreous/guides/developer-ui/) on, `GET /vitreous/api/traces` returns the recent dispatches as JSON, with the message, the handler, the behaviors, the result and the duration. An agent can read it with `curl` to debug a request.
+- **Build diagnostics.** `VIT001` to `VIT003` say what is wrong and how to fix it, and agents follow them. See [Diagnostics](/Vitreous/reference/diagnostics/).

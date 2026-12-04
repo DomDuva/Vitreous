@@ -1,0 +1,26 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "vitreous",
+  "description": "Agent skills for Vitreous, the source-generated mediator for .NET.",
+  "owner": {
+    "name": "DomDuva",
+    "url": "https://github.com/DomDuva"
+  },
+  "plugins": [
+    {
+      "name": "vitreous",
+      "source": "./src/Vitreous/skills",
+      "description": "Clean Architecture and domain-driven design with Vitreous: which layer each message, handler, DbContext and domain event goes in, EF Core without repositories, aggregates that return Result, and domain events published after SaveChanges. The same skills ship in the Vitreous NuGet package.",
+      "category": "development",
+      "tags": [
+        "dotnet",
+        "csharp",
+        "mediator",
+        "cqrs",
+        "clean-architecture",
+        "ddd",
+        "efcore"
+      ]
+    }
+  ]
+}
