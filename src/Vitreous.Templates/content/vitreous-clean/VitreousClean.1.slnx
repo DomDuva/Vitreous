@@ -4,6 +4,10 @@
     <Project Path="src/VitreousClean.1.Application/VitreousClean.1.Application.csproj" />
     <Project Path="src/VitreousClean.1.Infrastructure/VitreousClean.1.Infrastructure.csproj" />
     <Project Path="src/VitreousClean.1.HOSTPROJECT/VitreousClean.1.HOSTPROJECT.csproj" />
+<!--#if (UseAspire) -->
+    <Project Path="src/VitreousClean.1.AppHost/VitreousClean.1.AppHost.csproj" />
+    <Project Path="src/VitreousClean.1.ServiceDefaults/VitreousClean.1.ServiceDefaults.csproj" />
+<!--#endif -->
   </Folder>
 <!--#if (tests) -->
   <Folder Name="/tests/">

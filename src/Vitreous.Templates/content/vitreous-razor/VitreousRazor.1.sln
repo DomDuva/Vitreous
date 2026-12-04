@@ -7,6 +7,12 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{8F4D2A63-1C9
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VitreousRazor.1", "src\VitreousRazor.1\VitreousRazor.1.csproj", "{8F4D2A63-1C9E-4B7A-A5D0-6B3E9F1C2D02}"
 EndProject
+#if (UseAspire)
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VitreousRazor.1.AppHost", "src\VitreousRazor.1.AppHost\VitreousRazor.1.AppHost.csproj", "{8F4D2A63-1C9E-4B7A-A5D0-6B3E9F1C2D05}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VitreousRazor.1.ServiceDefaults", "src\VitreousRazor.1.ServiceDefaults\VitreousRazor.1.ServiceDefaults.csproj", "{8F4D2A63-1C9E-4B7A-A5D0-6B3E9F1C2D06}"
+EndProject
+#endif
 #if (tests)
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{8F4D2A63-1C9E-4B7A-A5D0-6B3E9F1C2D03}"
 EndProject
@@ -23,6 +29,16 @@ Global
 		{8F4D2A63-1C9E-4B7A-A5D0-6B3E9F1C2D02}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{8F4D2A63-1C9E-4B7A-A5D0-6B3E9F1C2D02}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{8F4D2A63-1C9E-4B7A-A5D0-6B3E9F1C2D02}.Release|Any CPU.Build.0 = Release|Any CPU
+#if (UseAspire)
+		{8F4D2A63-1C9E-4B7A-A5D0-6B3E9F1C2D05}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8F4D2A63-1C9E-4B7A-A5D0-6B3E9F1C2D05}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8F4D2A63-1C9E-4B7A-A5D0-6B3E9F1C2D05}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8F4D2A63-1C9E-4B7A-A5D0-6B3E9F1C2D05}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8F4D2A63-1C9E-4B7A-A5D0-6B3E9F1C2D06}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8F4D2A63-1C9E-4B7A-A5D0-6B3E9F1C2D06}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8F4D2A63-1C9E-4B7A-A5D0-6B3E9F1C2D06}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8F4D2A63-1C9E-4B7A-A5D0-6B3E9F1C2D06}.Release|Any CPU.Build.0 = Release|Any CPU
+#endif
 #if (tests)
 		{8F4D2A63-1C9E-4B7A-A5D0-6B3E9F1C2D04}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{8F4D2A63-1C9E-4B7A-A5D0-6B3E9F1C2D04}.Debug|Any CPU.Build.0 = Debug|Any CPU
@@ -35,6 +51,10 @@ Global
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{8F4D2A63-1C9E-4B7A-A5D0-6B3E9F1C2D02} = {8F4D2A63-1C9E-4B7A-A5D0-6B3E9F1C2D01}
+#if (UseAspire)
+		{8F4D2A63-1C9E-4B7A-A5D0-6B3E9F1C2D05} = {8F4D2A63-1C9E-4B7A-A5D0-6B3E9F1C2D01}
+		{8F4D2A63-1C9E-4B7A-A5D0-6B3E9F1C2D06} = {8F4D2A63-1C9E-4B7A-A5D0-6B3E9F1C2D01}
+#endif
 #if (tests)
 		{8F4D2A63-1C9E-4B7A-A5D0-6B3E9F1C2D04} = {8F4D2A63-1C9E-4B7A-A5D0-6B3E9F1C2D03}
 #endif

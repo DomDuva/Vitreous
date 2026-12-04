@@ -51,6 +51,10 @@ The business rules are in the middle and know nothing about the database or the 
 <!--#else -->
 | `src/VitreousClean.1.Worker` | The host: a timer, and a scope per unit of work |
 <!--#endif -->
+<!--#if (UseAspire) -->
+| `src/VitreousClean.1.AppHost` | Runs the app and the services it needs for development, and opens the Aspire dashboard |
+| `src/VitreousClean.1.ServiceDefaults` | OpenTelemetry, health checks and resilience for the app |
+<!--#endif -->
 <!--#if (tests) -->
 | `tests/` | A project for each layer, one for the host, and one for the dependency rule |
 <!--#endif -->
@@ -65,7 +69,7 @@ Dependencies point inwards: HOSTPROJECT → Infrastructure → Application → D
 
 ## Run it
 
-<!--#if (ServerDatabase) -->
+<!--#if (ServerDatabase && !UseAspire) -->
 Start the database first. `compose.yaml` runs it in Docker, on the port its connection string expects:
 
 ```sh
@@ -75,7 +79,11 @@ docker compose up -d --wait
 <!--#endif -->
 <!--#if (HostApi) -->
 ```sh
+<!--#if (UseAspire) -->
+dotnet run --project src/VitreousClean.1.AppHost
+<!--#else -->
 dotnet run --project src/VitreousClean.1.Api
+<!--#endif -->
 ```
 
 <!--#if (UseDevUI) -->
@@ -85,7 +93,11 @@ Then open `/scalar/v1` for the API reference.
 <!--#endif -->
 <!--#elseif (HostMvc || HostRazor || HostBlazor) -->
 ```sh
+<!--#if (UseAspire) -->
+dotnet run --project src/VitreousClean.1.AppHost
+<!--#else -->
 dotnet run --project src/VitreousClean.1.HOSTPROJECT
+<!--#endif -->
 ```
 
 Place an order, then ship it. Shipping it a second time shows the conflict the domain returns.
@@ -98,7 +110,11 @@ The list is a static page. Placing and shipping are interactive: they run on the
 <!--#endif -->
 <!--#elseif (HostGrpc) -->
 ```sh
+<!--#if (UseAspire) -->
+dotnet run --project src/VitreousClean.1.AppHost
+<!--#else -->
 dotnet run --project src/VitreousClean.1.Grpc
+<!--#endif -->
 ```
 
 It speaks HTTP/2 without TLS (`"Protocols": "Http2"` in `appsettings.json`), and answers server reflection in Development, so [grpcurl](https://github.com/fullstorydev/grpcurl) and Postman can call it without the `.proto`:
@@ -120,7 +136,11 @@ dotnet run --project src/VitreousClean.1.Cli -- ship <id>
 Results go to stdout, errors and logs to stderr. The exit code is 0 on success, 1 when a handler returned an error, 2 for wrong arguments or invalid input, and 130 after Ctrl+C. Set `Logging__LogLevel__Default=Information` to log every command, query and email.
 <!--#else -->
 ```sh
+<!--#if (UseAspire) -->
+dotnet run --project src/VitreousClean.1.AppHost
+<!--#else -->
 dotnet run --project src/VitreousClean.1.Worker
+<!--#endif -->
 ```
 
 In Development it places two sample orders, ships them, and keeps polling until you press Ctrl+C. `Shipping:Interval` in `appsettings.json` sets how often it looks for placed orders. An order that fails stays placed and is tried again on the next tick.
@@ -128,9 +148,32 @@ In Development it places two sample orders, ships them, and keeps polling until 
 <!--#if (caching == "redis" && HostConsole) -->
 
 Queries are cached in Redis, which `docker compose up -d --wait` starts locally. The connection string is in `appsettings.json`. When Redis is down, queries still run, without the cache.
+<!--#elseif (caching == "redis" && UseAspire) -->
+
+Queries are cached in Redis, which the AppHost runs in a container. When Redis is down, queries still run, without the cache.
 <!--#elseif (caching == "redis") -->
 
 Queries are cached in Redis, which `docker compose up -d --wait` starts locally. The connection string is in `appsettings.Development.json`. When Redis is down, queries still run, without the cache.
+<!--#endif -->
+<!--#if (UseAspire) -->
+
+<!--#if (ServerDatabase && caching == "redis") -->
+`src/VitreousClean.1.AppHost` is the [Aspire](https://aspire.dev) AppHost. It starts the database and Redis in containers (Docker must be running), passes their connection strings to the app, then starts the app and opens the Aspire dashboard.
+<!--#elseif (ServerDatabase) -->
+`src/VitreousClean.1.AppHost` is the [Aspire](https://aspire.dev) AppHost. It starts the database in a container (Docker must be running), passes its connection string to the app, then starts the app and opens the Aspire dashboard.
+<!--#elseif (caching == "redis") -->
+`src/VitreousClean.1.AppHost` is the [Aspire](https://aspire.dev) AppHost. It starts Redis in a container (Docker must be running), passes its connection string to the app, then starts the app and opens the Aspire dashboard.
+<!--#else -->
+`src/VitreousClean.1.AppHost` is the [Aspire](https://aspire.dev) AppHost. It starts the app and opens the Aspire dashboard.
+<!--#endif -->
+
+The dashboard lists the app with its console logs. Its **Traces** page shows a span for every command, query and domain event, such as `vitreous command PlaceOrderCommand` with the `vitreous publish OrderPlaced` it led to and the `vitreous handle EmailCustomer` that handled it, and its **Metrics** page shows `vitreous.dispatch.duration`. Vitreous reports them through `System.Diagnostics`, and `AddServiceDefaults()` (`src/VitreousClean.1.ServiceDefaults`) subscribes to its `Vitreous` activity source and meter.
+
+`dotnet run --project src/VitreousClean.1.HOSTPROJECT` still runs the app on its own, without the dashboard.
+<!--#if (!Aspire17) -->
+
+The AppHost uses Aspire 13.6, the last release that runs on .NET 8 and 9. From .NET 10 on, the templates use the current Aspire.
+<!--#endif -->
 <!--#endif -->
 
 ## The database
@@ -141,6 +184,8 @@ The orders are in a SQLite file in your local application data folder. Set the `
 The orders are in a SQLite file, `src/VitreousClean.1.HOSTPROJECT/VitreousClean.1.db`. Its connection string is in `appsettings.json`.
 <!--#elseif (HostConsole) -->
 The orders are in the database that `compose.yaml` runs. The connection string is in `appsettings.json`; set the `ConnectionStrings__Database` environment variable to use another database.
+<!--#elseif (UseAspire) -->
+The orders are in the database that the AppHost runs in a container. It passes the connection string to the app as `ConnectionStrings__Database`. The container is new each time the AppHost starts, so its data goes with it: add `.WithDataVolume()` in `AppHost.cs` to keep it. `appsettings.Development.json` has the connection string the app uses without the AppHost, and that `dotnet ef` reads.
 <!--#else -->
 The orders are in the database that `compose.yaml` runs. The connection string is in `appsettings.Development.json`. In other environments, set it in `ConnectionStrings__Database`.
 <!--#endif -->
@@ -154,11 +199,17 @@ The app brings the database up to date each time it runs: it applies the [EF Cor
 <!--#else -->
 In Development, the app brings the database up to date when it starts: it applies the [EF Core migrations](https://learn.microsoft.com/ef/core/managing-schemas/migrations/) that haven't run yet. The project has none yet, so the first run creates the database from the model (`EnsureCreated`) and logs a reminder.
 <!--#endif -->
+<!--#if (ServerDatabase && UseAspire) -->
+A database created that way can't be migrated later, so add the first migration before the model changes. The AppHost's database is new on every run, so there is nothing to drop:
+<!--#else -->
 A database created that way can't be migrated later, so drop it and add the first migration before the model changes, or before you have data to keep:
+<!--#endif -->
 
 ```sh
 dotnet tool restore
+<!--#if (!ServerDatabase || !UseAspire) -->
 dotnet ef database drop -p src/VitreousClean.1.Infrastructure -s src/VitreousClean.1.HOSTPROJECT
+<!--#endif -->
 dotnet ef migrations add InitialCreate -p src/VitreousClean.1.Infrastructure -s src/VitreousClean.1.HOSTPROJECT
 ```
 
@@ -167,7 +218,7 @@ From then on, add a migration after each change to the model. `.config/dotnet-to
 
 In production, apply the migrations before the new version starts, not from the app, because several instances would each try to migrate: `dotnet ef migrations bundle` builds an executable that applies them, and `dotnet ef migrations script --idempotent` writes the SQL.
 <!--#endif -->
-<!--#if (ServerDatabase) -->
+<!--#if (ServerDatabase && !UseAspire) -->
 
 On the first run, EF Core can log a connection error while it checks whether the database exists. It creates the database right after.
 <!--#endif -->

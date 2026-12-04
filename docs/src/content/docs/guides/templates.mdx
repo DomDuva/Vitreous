@@ -331,7 +331,7 @@ The orders are in a SQLite file by default; `--database` picks another database 
 
 The EF Core packages and the `dotnet-ef` tool in `.config/dotnet-tools.json` follow the target framework: EF Core 9.x on `net9.0`, and so on. `MySql.EntityFrameworkCore` has no EF Core 11 release yet, so `--database mysql -f net11.0` stays on EF Core 10, which runs on .NET 11.
 
-With a database server, start it before the app with `docker compose up -d --wait`. The connection string in `appsettings.Development.json` matches `compose.yaml`; in other environments, set `ConnectionStrings__Database`. With `--caching redis`, the same `compose.yaml` runs Redis too.
+With a database server, start it before the app with `docker compose up -d --wait`, or let the AppHost start it with `--aspire` (see [Aspire](#aspire)). The connection string in `appsettings.Development.json` matches `compose.yaml`; in other environments, set `ConnectionStrings__Database`. With `--caching redis`, the same `compose.yaml` runs Redis too.
 
 **Migrations.** The template ships no migrations, because they depend on the provider and the EF Core version. In Development, the app calls `MigrateDatabaseAsync()` at startup: it applies the migrations that haven't run yet, or, while the project has none, creates the database from the model with `EnsureCreated` and logs a reminder. That database can't be migrated later, so add the first migration before the model changes:
 
@@ -345,6 +345,30 @@ In `vitreous-api`, the project is both: `-p src/Shop`. In production, apply the 
 
 **Tests.** With a database server, the tests that need a database (Infrastructure and the host in `vitreous-clean`, the endpoints in `vitreous-api`) start it in a container with [Testcontainers](https://dotnet.testcontainers.org/), so Docker must be running. One container serves the test run, and each test class gets a database of its own. The handler tests run on SQLite in memory whatever the database, so they need no server.
 
+## Aspire
+
+`--aspire` adds two projects to `vitreous-api`, `vitreous-mvc`, `vitreous-razor`, `vitreous-blazor`, `vitreous-grpc` and `vitreous-clean` (with any host but `console`, since a command that exits isn't a service to run):
+
+```text
+src/
+  Shop.AppHost/          AppHost.cs: the app, plus the database and Redis it needs
+  Shop.ServiceDefaults/  AddServiceDefaults(): OpenTelemetry, health checks, service discovery, resilience
+```
+
+Run the AppHost instead of the app:
+
+```sh
+dotnet run --project src/Shop.AppHost
+```
+
+It starts the server database (`--database postgres|sqlserver|mysql`) and Redis (`--caching redis`) in containers, passes their connection strings to the app as `ConnectionStrings__Database` and `ConnectionStrings__Redis`, the names the app already reads, waits until they are ready, then starts the app and opens the [Aspire](https://aspire.dev) dashboard. It replaces `compose.yaml`, which the template leaves out. The containers and their data last as long as the AppHost: add `.WithDataVolume()` in `AppHost.cs` to keep the data between runs.
+
+The dashboard is where the [OpenTelemetry](/Vitreous/guides/opentelemetry/) support shows. `AddServiceDefaults()` subscribes to the `Vitreous` activity source and meter (and `Vitreous.Caching` with `--caching`), so the **Traces** page shows every dispatch under the request that sent it: `POST /orders` → `vitreous command PlaceOrderCommand` → `vitreous publish OrderPlaced` → `vitreous handle EmailCustomer`. The **Metrics** page has `vitreous.dispatch.duration`.
+
+Aspire's version follows the target framework. On `net10.0` and `net11.0` the AppHost uses Aspire 17. Aspire 17 dropped .NET 8 and 9, so on `net8.0` and `net9.0` it uses Aspire 13.6, the last release that supports them. The ServiceDefaults packages (OpenTelemetry 1.20, `Microsoft.Extensions.ServiceDiscovery` and `Http.Resilience` 11.0) still support .NET 8, so they are the same on every framework.
+
+The app still runs on its own with `dotnet run --project src/Shop.Api`, with the connection strings in `appsettings.Development.json`, which `dotnet ef` reads too. The tests don't use the AppHost: they keep using Testcontainers.
+
 ## Options
 
 | Option | Templates | Values | Default | What it does |
@@ -355,6 +379,7 @@ In `vitreous-api`, the project is both: `-p src/Shop`. In production, apply the 
 | `--caching` | all but `vitreous-console` | `none` `memory` `redis` | `none` | Caches a query (`GetTodoQuery`, `GetRecipientQuery` or `GetOrderQuery` becomes an `ICacheableQuery`). `memory` uses the in-memory `IDistributedCache`. `redis` uses `Vitreous.Caching.Redis`, reads the `Redis` connection string, and adds a `compose.yaml` that runs Redis locally. See [Caching](/Vitreous/guides/caching/). |
 | `--devui` | `vitreous-api`, `vitreous-mvc`, `vitreous-razor`, `vitreous-blazor`, `vitreous-clean` with a web host other than `grpc` | `true` `false` | `true` | Adds `Vitreous.DevUI`, which is on in Development only. |
 | `--database` | `vitreous-api`, `vitreous-clean` | `sqlite` `postgres` `sqlserver` `mysql` | `sqlite` | The database EF Core uses. Server databases get a `compose.yaml` and Testcontainers-based tests. See [Databases](#databases). |
+| `--aspire` | `vitreous-api`, `vitreous-mvc`, `vitreous-razor`, `vitreous-blazor`, `vitreous-grpc`, `vitreous-clean` with any host but `console` | `true` `false` | `false` | Adds an Aspire AppHost, which runs the app with its database and Redis in containers, and a ServiceDefaults project that sends the app's logs, traces and metrics to the Aspire dashboard. See [Aspire](#aspire). |
 | `--aot` | `vitreous-api` | `true` `false` | `false` | Publishes with Native AOT: `CreateSlimBuilder`, `PublishAot` and a source-generated `JsonSerializerContext` for every type an endpoint reads or writes. See [Native AOT](/Vitreous/guides/native-aot/). |
 | `--tests` | all | `true` `false` | `true` | Adds the xUnit test project, or projects. |
 | `--vitreous-version` | all | a version | the template pack's own | The version of the Vitreous packages to reference. |
@@ -374,6 +399,7 @@ dotnet new vitreous-razor -n Shop.Web --validation false
 dotnet new vitreous-blazor -n Shop.Web --caching memory
 dotnet new vitreous-clean -n Shop --host mvc --caching memory
 dotnet new vitreous-clean -n Shop --host grpc --database sqlserver
+dotnet new vitreous-clean -n Shop --database postgres --caching redis --aspire
 dotnet new vitreous-clean -n Shop --host console -f net9.0
 ```
 

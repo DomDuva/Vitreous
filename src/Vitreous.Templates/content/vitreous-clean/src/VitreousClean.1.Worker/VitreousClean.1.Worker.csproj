@@ -16,6 +16,9 @@
 
   <ItemGroup>
     <ProjectReference Include="../VitreousClean.1.Infrastructure/VitreousClean.1.Infrastructure.csproj" />
+<!--#if (UseAspire) -->
+    <ProjectReference Include="../VitreousClean.1.ServiceDefaults/VitreousClean.1.ServiceDefaults.csproj" />
+<!--#endif -->
   </ItemGroup>
 
 </Project>

@@ -23,6 +23,12 @@ public partial class Program
     public static HostApplicationBuilder CreateBuilder(string[] args)
     {
         var builder = Host.CreateApplicationBuilder(args);
+#if (UseAspire)
+
+        // The Aspire service defaults (ServiceDefaults project): OpenTelemetry, exported to the
+        // dashboard when the AppHost runs the worker, health checks and resilient HttpClients.
+        builder.AddServiceDefaults();
+#endif
 
         // Generated at build time by Vitreous.SourceGeneration: registers the handlers of every
         // layer and a dispatcher that calls them without reflection. Handlers are scoped, like a

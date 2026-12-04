@@ -25,5 +25,11 @@
     <PackageReference Include="Vitreous.Caching.Redis" />
 <!--#endif -->
   </ItemGroup>
+<!--#if (UseAspire) -->
+
+  <ItemGroup>
+    <ProjectReference Include="../VitreousGrpc.1.ServiceDefaults/VitreousGrpc.1.ServiceDefaults.csproj" />
+  </ItemGroup>
+<!--#endif -->
 
 </Project>

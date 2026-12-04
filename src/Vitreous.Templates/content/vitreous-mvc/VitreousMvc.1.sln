@@ -7,6 +7,12 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{2C7B4E19-8D3
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VitreousMvc.1", "src\VitreousMvc.1\VitreousMvc.1.csproj", "{2C7B4E19-8D35-4A60-B1F2-7E9A3C5D8F02}"
 EndProject
+#if (UseAspire)
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VitreousMvc.1.AppHost", "src\VitreousMvc.1.AppHost\VitreousMvc.1.AppHost.csproj", "{2C7B4E19-8D35-4A60-B1F2-7E9A3C5D8F05}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VitreousMvc.1.ServiceDefaults", "src\VitreousMvc.1.ServiceDefaults\VitreousMvc.1.ServiceDefaults.csproj", "{2C7B4E19-8D35-4A60-B1F2-7E9A3C5D8F06}"
+EndProject
+#endif
 #if (tests)
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{2C7B4E19-8D35-4A60-B1F2-7E9A3C5D8F03}"
 EndProject
@@ -23,6 +29,16 @@ Global
 		{2C7B4E19-8D35-4A60-B1F2-7E9A3C5D8F02}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{2C7B4E19-8D35-4A60-B1F2-7E9A3C5D8F02}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{2C7B4E19-8D35-4A60-B1F2-7E9A3C5D8F02}.Release|Any CPU.Build.0 = Release|Any CPU
+#if (UseAspire)
+		{2C7B4E19-8D35-4A60-B1F2-7E9A3C5D8F05}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2C7B4E19-8D35-4A60-B1F2-7E9A3C5D8F05}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2C7B4E19-8D35-4A60-B1F2-7E9A3C5D8F05}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2C7B4E19-8D35-4A60-B1F2-7E9A3C5D8F05}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2C7B4E19-8D35-4A60-B1F2-7E9A3C5D8F06}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2C7B4E19-8D35-4A60-B1F2-7E9A3C5D8F06}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2C7B4E19-8D35-4A60-B1F2-7E9A3C5D8F06}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2C7B4E19-8D35-4A60-B1F2-7E9A3C5D8F06}.Release|Any CPU.Build.0 = Release|Any CPU
+#endif
 #if (tests)
 		{2C7B4E19-8D35-4A60-B1F2-7E9A3C5D8F04}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{2C7B4E19-8D35-4A60-B1F2-7E9A3C5D8F04}.Debug|Any CPU.Build.0 = Debug|Any CPU
@@ -35,6 +51,10 @@ Global
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{2C7B4E19-8D35-4A60-B1F2-7E9A3C5D8F02} = {2C7B4E19-8D35-4A60-B1F2-7E9A3C5D8F01}
+#if (UseAspire)
+		{2C7B4E19-8D35-4A60-B1F2-7E9A3C5D8F05} = {2C7B4E19-8D35-4A60-B1F2-7E9A3C5D8F01}
+		{2C7B4E19-8D35-4A60-B1F2-7E9A3C5D8F06} = {2C7B4E19-8D35-4A60-B1F2-7E9A3C5D8F01}
+#endif
 #if (tests)
 		{2C7B4E19-8D35-4A60-B1F2-7E9A3C5D8F04} = {2C7B4E19-8D35-4A60-B1F2-7E9A3C5D8F03}
 #endif

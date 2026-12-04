@@ -8,6 +8,12 @@ using VitreousClean._1.Blazor.Components;
 using VitreousClean._1.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
+#if (UseAspire)
+
+// The Aspire service defaults (ServiceDefaults project): OpenTelemetry, exported to the dashboard
+// when the AppHost runs the app, health checks, service discovery and resilient HttpClients.
+builder.AddServiceDefaults();
+#endif
 
 // Components are rendered on the server. A page with @rendermode InteractiveServer then stays
 // connected to it over a WebSocket (the circuit) and handles clicks and form submits there.
@@ -68,6 +74,11 @@ app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 
+#if (UseAspire)
+// /health and /alive, in Development only. The AppHost waits for /health before it shows the app as running.
+app.MapDefaultEndpoints();
+
+#endif
 await app.RunAsync();
 
 // Lets the tests start the app with WebApplicationFactory<Program>.

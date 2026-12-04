@@ -14,6 +14,12 @@ using VitreousGrpc._1.Common;
 using VitreousGrpc._1.Features.Todos;
 
 var builder = WebApplication.CreateBuilder(args);
+#if (UseAspire)
+
+// The Aspire service defaults (ServiceDefaults project): OpenTelemetry, exported to the dashboard
+// when the AppHost runs the app, health checks, service discovery and resilient HttpClients.
+builder.AddServiceDefaults();
+#endif
 
 // gRPC runs over HTTP/2. appsettings.json makes Kestrel speak only HTTP/2, which it then accepts
 // without TLS, as gRPC clients do in development.
@@ -59,6 +65,11 @@ if (app.Environment.IsDevelopment())
 
 app.MapGet("/", () => "This is a gRPC service: call it with a gRPC client, such as grpcurl or Postman.");
 
+#if (UseAspire)
+// /health and /alive, in Development only. The AppHost waits for /health before it shows the app as running.
+app.MapDefaultEndpoints();
+
+#endif
 app.Run();
 
 // Lets the tests start the app with WebApplicationFactory<Program>.

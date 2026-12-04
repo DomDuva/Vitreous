@@ -227,6 +227,24 @@ jobs:
           - { template: vitreous-clean, name: worker mysql, args: "--host worker --database mysql", host: Worker, database: mysql }
           - { template: vitreous-clean, name: blazor sqlserver, args: "--host blazor --database sqlserver", host: Blazor, web: true, database: sqlserver }
           - { template: vitreous-clean, name: grpc postgres redis, args: "--host grpc --database postgres --caching redis", host: Grpc, grpc: true, database: postgres }
+          # Aspire: 17 on net10.0 and net11.0, 13.6 (the last for .NET 8 and 9) on net8.0 and net9.0.
+          # The rows with aspire: true start the AppHost, which runs the database and Redis in
+          # containers and passes their connection strings to the app (no compose.yaml).
+          - { template: vitreous-api, name: aspire postgres redis, args: "--aspire --database postgres --caching redis", aspire: true }
+          - { template: vitreous-api, name: aspire mysql net8.0, args: "--aspire --database mysql -f net8.0", aspire: true }
+          - { template: vitreous-api, name: aspire aot, args: "--aspire --aot", aot: true }
+          - { template: vitreous-mvc, name: aspire net9.0, args: "--aspire -f net9.0" }
+          - { template: vitreous-razor, name: aspire net11.0, args: "--aspire --caching redis -f net11.0" }
+          - { template: vitreous-blazor, name: aspire, args: "--aspire --caching redis" }
+          - { template: vitreous-grpc, name: aspire, args: "--aspire" }
+          - { template: vitreous-clean, name: aspire postgres redis, args: "--aspire --database postgres --caching redis", host: Api, aspire: true }
+          - { template: vitreous-clean, name: aspire sqlserver net9.0, args: "--aspire --database sqlserver -f net9.0", host: Api, aspire: true }
+          - { template: vitreous-clean, name: worker aspire mysql net8.0, args: "--host worker --aspire --database mysql -f net8.0", host: Worker }
+          - { template: vitreous-clean, name: blazor aspire net11.0, args: "--host blazor --aspire --database postgres -f net11.0", host: Blazor }
+          - { template: vitreous-clean, name: grpc aspire redis, args: "--host grpc --aspire --caching redis", host: Grpc }
+          - { template: vitreous-clean, name: mvc aspire, args: "--host mvc --aspire --database sqlserver", host: Mvc }
+          # --aspire is ignored with --host console: a command that exits isn't a service to run.
+          - { template: vitreous-clean, name: console aspire, args: "--host console --aspire", host: Cli, noapphost: true }
 
     env:
       PROJECT: ${{ matrix.project || 'Probe' }}
@@ -568,6 +586,55 @@ jobs:
           check "not found" 404 "$(status $base/todos/00000000-0000-0000-0000-000000000000)"
           check "stream" '["ship it"]' "$(curl -sf $base/todos | jq -c 'map(.title)')"
           check "migrated" 0 "$(grep -c 'has no EF Core migrations yet' app.log)"
+
+      # The AppHost starts the database and Redis containers, then the app, which listens on the
+      # address in its launch profile (the AppHost proxies it). The app can only reach the database
+      # with the connection string the AppHost passes: there is no compose.yaml.
+      - name: Run the AppHost
+        if: matrix.aspire
+        working-directory: ${{ runner.temp }}/${{ env.PROJECT }}
+        run: |
+          app=$PROJECT${{ matrix.host && format('.{0}', matrix.host) || '' }}
+          base=$(jq -r '.profiles.http.applicationUrl' "src/$app/Properties/launchSettings.json")
+          (cd "src/$PROJECT.AppHost" && exec dotnet run --no-build) > apphost.log 2>&1 &
+          # The first run pulls the container images.
+          for _ in $(seq 300); do curl -sf $base/health > /dev/null && break; sleep 1; done
+
+          check() { # name expected actual
+            if [ "$2" != "$3" ]; then
+              echo "::error::$1: expected '$2', got '$3'"; cat apphost.log; exit 1
+            fi
+            echo "ok   $1"
+          }
+          status() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
+
+          check "health" 200 "$(status $base/health)"
+          if [ -n "${{ matrix.host }}" ]; then
+            id=$(curl -sf -H 'content-type: application/json' -X POST $base/orders \
+              -d '{"customerEmail":"ada@example.com","currency":"EUR","lines":[{"product":"Keyboard","quantity":2,"unitPrice":49.90}]}' | jq -r .id)
+            check "get" true "$(curl -sf $base/orders/$id | jq '.total == 99.8')"
+            check "ship" 204 "$(status -X POST $base/orders/$id/ship)"
+            check "list" '["Shipped"]' "$(curl -sf $base/orders | jq -c 'map(.status)')"
+          else
+            id=$(curl -sf -H 'content-type: application/json' -X POST $base/todos -d '{"title":"ship it"}' | jq -r .id)
+            check "create" '"ship it"' "$(curl -sf $base/todos/$id | jq .title)"
+            check "complete" 204 "$(status -X POST $base/todos/$id/complete)"
+            check "done" true "$(curl -sf $base/todos/$id | jq .done)"
+          fi
+
+          # SIGTERM stops the app and removes the containers.
+          pkill -TERM -f "[b]in/Debug/.*/$PROJECT[.]AppHost" || true
+          for _ in $(seq 30); do [ -z "$(docker ps -q)" ] && break; sleep 1; done
+          docker ps
+
+      - name: No AppHost without a service to run
+        if: matrix.noapphost
+        working-directory: ${{ runner.temp }}/${{ env.PROJECT }}
+        run: |
+          if ls -d src/*.AppHost src/*.ServiceDefaults aspire.config.json 2> /dev/null; then
+            echo "::error::--aspire with --host console must not add the Aspire projects"; exit 1
+          fi
+          echo "ok   no Aspire projects"
 
       - name: Publish with Native AOT and call the API
         if: matrix.aot

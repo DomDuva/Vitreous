@@ -34,6 +34,10 @@ src/VitreousApi.1/
 <!--#if (aot) -->
   Common/AppJsonContext.cs    every JSON type, for the source-generated serializer
 <!--#endif -->
+<!--#if (UseAspire) -->
+src/VitreousApi.1.AppHost/         runs the app for development and opens the Aspire dashboard
+src/VitreousApi.1.ServiceDefaults/ OpenTelemetry, health checks and resilience for the app
+<!--#endif -->
 <!--#if (tests) -->
 tests/                        endpoint tests (WebApplicationFactory) and handler tests
 <!--#endif -->
@@ -41,7 +45,7 @@ tests/                        endpoint tests (WebApplicationFactory) and handler
 
 ## Run it
 
-<!--#if (ServerDatabase) -->
+<!--#if (ServerDatabase && !UseAspire) -->
 Start the database first. `compose.yaml` runs it in Docker, on the port its connection string expects:
 
 ```sh
@@ -50,7 +54,11 @@ docker compose up -d --wait
 
 <!--#endif -->
 ```sh
+<!--#if (UseAspire) -->
+dotnet run --project src/VitreousApi.1.AppHost
+<!--#else -->
 dotnet run --project src/VitreousApi.1
+<!--#endif -->
 ```
 
 <!--#if (UseOpenApi && UseDevUI) -->
@@ -60,7 +68,31 @@ Then open `/scalar/v1` for the API reference.
 <!--#endif -->
 <!--#if (caching == "redis") -->
 
+<!--#if (UseAspire) -->
+Queries are cached in Redis, which the AppHost runs in a container. When Redis is down, queries still run, without the cache.
+<!--#else -->
 Queries are cached in Redis, which `docker compose up -d --wait` starts locally. The connection string is in `appsettings.Development.json`. When Redis is down, queries still run, without the cache.
+<!--#endif -->
+<!--#endif -->
+<!--#if (UseAspire) -->
+
+<!--#if (ServerDatabase && caching == "redis") -->
+`src/VitreousApi.1.AppHost` is the [Aspire](https://aspire.dev) AppHost. It starts the database and Redis in containers (Docker must be running), passes their connection strings to the app, then starts the app and opens the Aspire dashboard.
+<!--#elseif (ServerDatabase) -->
+`src/VitreousApi.1.AppHost` is the [Aspire](https://aspire.dev) AppHost. It starts the database in a container (Docker must be running), passes its connection string to the app, then starts the app and opens the Aspire dashboard.
+<!--#elseif (caching == "redis") -->
+`src/VitreousApi.1.AppHost` is the [Aspire](https://aspire.dev) AppHost. It starts Redis in a container (Docker must be running), passes its connection string to the app, then starts the app and opens the Aspire dashboard.
+<!--#else -->
+`src/VitreousApi.1.AppHost` is the [Aspire](https://aspire.dev) AppHost. It starts the app and opens the Aspire dashboard.
+<!--#endif -->
+
+The dashboard lists the app with its address and console logs. Its **Traces** page shows a span for every command, query and notification under the request that sent it, such as `vitreous command CreateTodoCommand`, and its **Metrics** page shows `vitreous.dispatch.duration`. Vitreous reports them through `System.Diagnostics`, and `AddServiceDefaults()` (`src/VitreousApi.1.ServiceDefaults`) subscribes to its `Vitreous` activity source and meter.
+
+`dotnet run --project src/VitreousApi.1` still runs the app on its own, without the dashboard.
+<!--#if (!Aspire17) -->
+
+The AppHost uses Aspire 13.6, the last release that runs on .NET 8 and 9. From .NET 10 on, the templates use the current Aspire.
+<!--#endif -->
 <!--#endif -->
 <!--#if (UseEfCore) -->
 
@@ -68,6 +100,8 @@ Queries are cached in Redis, which `docker compose up -d --wait` starts locally.
 
 <!--#if (DbSqlite) -->
 The todos are in a SQLite file, `src/VitreousApi.1/VitreousApi.1.db`. Its connection string is in `appsettings.json`.
+<!--#elseif (UseAspire) -->
+The todos are in the database that the AppHost runs in a container. It passes the connection string to the app as `ConnectionStrings__Database`. The container is new each time the AppHost starts, so its data goes with it: add `.WithDataVolume()` in `AppHost.cs` to keep it. `appsettings.Development.json` has the connection string the app uses without the AppHost, and that `dotnet ef` reads.
 <!--#else -->
 The todos are in the database that `compose.yaml` runs. The connection string is in `appsettings.Development.json`. In other environments, set it in `ConnectionStrings__Database`.
 <!--#endif -->
@@ -78,18 +112,25 @@ MySql.EntityFrameworkCore has no EF Core 11 release yet, so the EF Core packages
 
 Handlers use `AppDbContext` directly: a `DbContext` already is a unit of work, and each `DbSet` a repository. Each feature maps its own entities, as `Todo.cs` does.
 
-In Development, the app brings the database up to date when it starts: it applies the [EF Core migrations](https://learn.microsoft.com/ef/core/managing-schemas/migrations/) that haven't run yet. The project has none yet, so the first run creates the database from the model (`EnsureCreated`) and logs a reminder. A database created that way can't be migrated later, so drop it and add the first migration before the model changes, or before you have data to keep:
+In Development, the app brings the database up to date when it starts: it applies the [EF Core migrations](https://learn.microsoft.com/ef/core/managing-schemas/migrations/) that haven't run yet. The project has none yet, so the first run creates the database from the model (`EnsureCreated`) and logs a reminder.
+<!--#if (ServerDatabase && UseAspire) -->
+A database created that way can't be migrated later, so add the first migration before the model changes. The AppHost's database is new on every run, so there is nothing to drop:
+<!--#else -->
+A database created that way can't be migrated later, so drop it and add the first migration before the model changes, or before you have data to keep:
+<!--#endif -->
 
 ```sh
 dotnet tool restore
+<!--#if (!ServerDatabase || !UseAspire) -->
 dotnet ef database drop -p src/VitreousApi.1
+<!--#endif -->
 dotnet ef migrations add InitialCreate -p src/VitreousApi.1
 ```
 
 From then on, add a migration after each change to the model. `.config/dotnet-tools.json` pins `dotnet-ef` to the project's EF Core version.
 
 In production, apply the migrations before the new version starts, not from the app, because several instances would each try to migrate: `dotnet ef migrations bundle` builds an executable that applies them, and `dotnet ef migrations script --idempotent` writes the SQL.
-<!--#if (ServerDatabase) -->
+<!--#if (ServerDatabase && !UseAspire) -->
 
 On the first run, EF Core can log a connection error while it checks whether the database exists. It creates the database right after.
 <!--#endif -->

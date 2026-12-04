@@ -30,6 +30,10 @@ src/VitreousMvc.1/
     Index, Details, Create    the views
   Features/Shared/            the layout and the error view
   wwwroot/                    static files
+<!--#if (UseAspire) -->
+src/VitreousMvc.1.AppHost/         runs the app for development and opens the Aspire dashboard
+src/VitreousMvc.1.ServiceDefaults/ OpenTelemetry, health checks and resilience for the app
+<!--#endif -->
 <!--#if (tests) -->
 tests/                        page tests (WebApplicationFactory) and handler tests
 <!--#endif -->
@@ -38,7 +42,11 @@ tests/                        page tests (WebApplicationFactory) and handler tes
 ## Run it
 
 ```sh
+<!--#if (UseAspire) -->
+dotnet run --project src/VitreousMvc.1.AppHost
+<!--#else -->
 dotnet run --project src/VitreousMvc.1
+<!--#endif -->
 ```
 
 <!--#if (UseDevUI) -->
@@ -46,7 +54,27 @@ Then add a todo. `/vitreous` opens the developer UI, which shows a live trace of
 <!--#endif -->
 <!--#if (caching == "redis") -->
 
+<!--#if (UseAspire) -->
+Queries are cached in Redis, which the AppHost runs in a container. When Redis is down, queries still run, without the cache.
+<!--#else -->
 Queries are cached in Redis. Start one locally first with `docker compose up -d`. The connection string is in `appsettings.Development.json`. When Redis is down, queries still run, without the cache.
+<!--#endif -->
+<!--#endif -->
+<!--#if (UseAspire) -->
+
+<!--#if (caching == "redis") -->
+`src/VitreousMvc.1.AppHost` is the [Aspire](https://aspire.dev) AppHost. It starts Redis in a container (Docker must be running), passes its connection string to the app, then starts the app and opens the Aspire dashboard.
+<!--#else -->
+`src/VitreousMvc.1.AppHost` is the [Aspire](https://aspire.dev) AppHost. It starts the app and opens the Aspire dashboard.
+<!--#endif -->
+
+The dashboard lists the app with its address and console logs. Its **Traces** page shows a span for every command, query and notification under the request that sent it, such as `vitreous command CreateTodoCommand`, and its **Metrics** page shows `vitreous.dispatch.duration`. Vitreous reports them through `System.Diagnostics`, and `AddServiceDefaults()` (`src/VitreousMvc.1.ServiceDefaults`) subscribes to its `Vitreous` activity source and meter.
+
+`dotnet run --project src/VitreousMvc.1` still runs the app on its own, without the dashboard.
+<!--#if (!Aspire17) -->
+
+The AppHost uses Aspire 13.6, the last release that runs on .NET 8 and 9. From .NET 10 on, the templates use the current Aspire.
+<!--#endif -->
 <!--#endif -->
 
 ## How a Result becomes a page
