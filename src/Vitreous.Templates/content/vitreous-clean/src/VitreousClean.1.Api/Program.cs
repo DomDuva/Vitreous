@@ -8,6 +8,12 @@ using VitreousClean._1.Application;
 using VitreousClean._1.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
+#if (UseAspire)
+
+// The Aspire service defaults (ServiceDefaults project): OpenTelemetry, exported to the dashboard
+// when the AppHost runs the app, health checks, service discovery and resilient HttpClients.
+builder.AddServiceDefaults();
+#endif
 
 // Generated at build time by Vitreous.SourceGeneration: registers the handlers of every layer and
 // a dispatcher that calls them without reflection. Handlers are scoped, like a DbContext.
@@ -51,6 +57,11 @@ if (app.Environment.IsDevelopment())
 
 app.MapOrders();
 
+#if (UseAspire)
+// /health and /alive, in Development only. The AppHost waits for /health before it shows the app as running.
+app.MapDefaultEndpoints();
+
+#endif
 await app.RunAsync();
 
 // Lets the tests start the app with WebApplicationFactory<Program>.

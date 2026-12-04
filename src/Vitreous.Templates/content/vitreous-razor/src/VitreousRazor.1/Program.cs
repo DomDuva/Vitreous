@@ -17,6 +17,12 @@ using VitreousRazor._1.Common;
 using VitreousRazor._1.Features.Todos;
 
 var builder = WebApplication.CreateBuilder(args);
+#if (UseAspire)
+
+// The Aspire service defaults (ServiceDefaults project): OpenTelemetry, exported to the dashboard
+// when the AppHost runs the app, health checks, service discovery and resilient HttpClients.
+builder.AddServiceDefaults();
+#endif
 
 // Pages live in their feature folder, next to the messages and handlers they send:
 // Features/Todos/Create.cshtml answers /Todos/Create. Razor Pages check the antiforgery token of
@@ -89,6 +95,11 @@ app.MapRazorPages()
     .WithStaticAssets();
 #endif
 
+#if (UseAspire)
+// /health and /alive, in Development only. The AppHost waits for /health before it shows the app as running.
+app.MapDefaultEndpoints();
+
+#endif
 app.Run();
 
 // Lets the tests start the app with WebApplicationFactory<Program>.

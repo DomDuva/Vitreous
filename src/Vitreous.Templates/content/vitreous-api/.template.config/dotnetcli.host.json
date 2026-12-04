@@ -9,12 +9,14 @@
     "database": { "longName": "database", "shortName": "" },
     "tests": { "longName": "tests", "shortName": "" },
     "aot": { "longName": "aot", "shortName": "" },
+    "aspire": { "longName": "aspire", "shortName": "" },
     "skipRestore": { "longName": "no-restore", "shortName": "" }
   },
   "usageExamples": [
     "-n Shop",
     "-n Shop --database postgres",
     "-n Shop --caching redis",
-    "-n Shop --aot"
+    "-n Shop --aot",
+    "-n Shop --database postgres --aspire"
   ]
 }

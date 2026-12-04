@@ -52,5 +52,11 @@
     <PackageReference Include="Scalar.AspNetCore" />
 <!--#endif -->
   </ItemGroup>
+<!--#if (UseAspire) -->
+
+  <ItemGroup>
+    <ProjectReference Include="../VitreousApi.1.ServiceDefaults/VitreousApi.1.ServiceDefaults.csproj" />
+  </ItemGroup>
+<!--#endif -->
 
 </Project>

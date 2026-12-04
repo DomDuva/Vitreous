@@ -37,6 +37,12 @@ builder.Services.ConfigureHttpJsonOptions(static o => o.SerializerOptions.TypeIn
 #else
 var builder = WebApplication.CreateBuilder(args);
 #endif
+#if (UseAspire)
+
+// The Aspire service defaults (ServiceDefaults project): OpenTelemetry, exported to the dashboard
+// when the AppHost runs the app, health checks, service discovery and resilient HttpClients.
+builder.AddServiceDefaults();
+#endif
 
 // Generated at build time by Vitreous.SourceGeneration: registers every handler in this project
 // and a dispatcher that calls them without reflection. Handlers are scoped, like a DbContext.
@@ -131,6 +137,11 @@ if (app.Environment.IsDevelopment())
 #endif
 app.MapTodos();
 
+#if (UseAspire)
+// /health and /alive, in Development only. The AppHost waits for /health before it shows the app as running.
+app.MapDefaultEndpoints();
+
+#endif
 app.Run();
 
 // Lets the tests start the app with WebApplicationFactory<Program>.

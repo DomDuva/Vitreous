@@ -7,10 +7,12 @@
     "devui": { "longName": "devui", "shortName": "" },
     "caching": { "longName": "caching", "shortName": "" },
     "tests": { "longName": "tests", "shortName": "" },
+    "aspire": { "longName": "aspire", "shortName": "" },
     "skipRestore": { "longName": "no-restore", "shortName": "" }
   },
   "usageExamples": [
     "-n Shop",
-    "-n Shop --caching redis"
+    "-n Shop --caching redis",
+    "-n Shop --aspire"
   ]
 }

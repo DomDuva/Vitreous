@@ -1,0 +1,50 @@
+<!--#if (Aspire17) -->
+<Project Sdk="Microsoft.NET.Sdk">
+<!--#else -->
+<!-- Aspire 13.6 is the last release that runs on .NET 8 and 9. From .NET 10 on, the templates use the current Aspire. -->
+<Project Sdk="Aspire.AppHost.Sdk/ASPIRE_VERSION">
+<!--#endif -->
+
+  <!--
+    Starts the app and the services it needs (database, Redis) in containers, passes it their
+    connection strings, and opens the Aspire dashboard with the app's logs, traces and metrics.
+    Start it instead of the app: dotnet run in this folder (see the README).
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- Aspire keeps the passwords it generates for the database and Redis here, so they survive restarts. -->
+    <UserSecretsId>ASPIRE_USER_SECRETS_ID</UserSecretsId>
+<!--#if (!Aspire17) -->
+    <AspireUseCliBundle>true</AspireUseCliBundle>
+<!--#endif -->
+  </PropertyGroup>
+
+<!--#if (Aspire17 || ServerDatabase || caching == "redis") -->
+  <ItemGroup>
+<!--#if (Aspire17) -->
+    <PackageReference Include="Aspire.Hosting.AppHost" />
+    <PackageReference Include="Aspire.Hosting.Dotnet" />
+<!--#endif -->
+<!--#if (DbPostgres) -->
+    <PackageReference Include="Aspire.Hosting.PostgreSQL" />
+<!--#elseif (DbSqlServer) -->
+    <PackageReference Include="Aspire.Hosting.SqlServer" />
+<!--#elseif (DbMySql) -->
+    <PackageReference Include="Aspire.Hosting.MySql" />
+<!--#endif -->
+<!--#if (caching == "redis") -->
+    <PackageReference Include="Aspire.Hosting.Redis" />
+<!--#endif -->
+  </ItemGroup>
+<!--#endif -->
+<!--#if (!Aspire17) -->
+<!--#if (ServerDatabase || caching == "redis") -->
+
+<!--#endif -->
+  <ItemGroup>
+    <!-- Builds the app with the AppHost. -->
+    <ProjectReference Include="../APP_PROJECT/APP_PROJECT.csproj" />
+  </ItemGroup>
+<!--#endif -->
+
+</Project>

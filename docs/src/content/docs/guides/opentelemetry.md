@@ -55,3 +55,5 @@ Spans are `ActivityKind.Internal`, a child of the current span, e.g. the ASP.NET
 | `vitreous.cache.invalidations` (counter) | `Vitreous.Caching` | `vitreous.cache.invalidation.kind` (`key` or `tag`), `vitreous.message.type` |
 
 The [Developer UI](/Vitreous/guides/developer-ui/) and OpenTelemetry are independent: either works without the other, and both can run together.
+
+To see the spans and metrics without setting anything up, create a project with the templates' `--aspire` option, e.g. `dotnet new vitreous-api -n Shop --aspire`, and run `dotnet run --project src/Shop.AppHost`. Its ServiceDefaults project subscribes to the `Vitreous` source and meters and exports them to the Aspire dashboard. See [Project templates](/Vitreous/guides/templates/#aspire).

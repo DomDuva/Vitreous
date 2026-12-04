@@ -7,6 +7,8 @@
       content/<template>/       one folder per project template, with .template.config/template.json
       content/items/<template>/ one folder per item template
       content-shared/common/    copied into the root of every project template while staging
+      content-shared/aspire/    the AppHost and ServiceDefaults projects of the aspire option, copied
+                                into the root of the templates that offer it (AspireTemplate below)
 
     An item template puts its file in a namespace like the IDEs do: the project's root namespace
     plus the folder that dotnet new runs in. Its template.json joins the project directory and the
@@ -20,8 +22,8 @@
     <TargetFramework>net8.0</TargetFramework>
     <PackageId>Vitreous.Templates</PackageId>
     <Title>Vitreous templates</Title>
-    <Description>dotnet new templates for Vitreous: a minimal API, an MVC app, a Razor Pages app, a Blazor Web App, a gRPC service, a console app and a worker service in vertical slices, and a layered Clean Architecture solution, with validation, caching and tests. Item templates add a command, a query, a notification or a pipeline behavior.</Description>
-    <PackageTags>dotnet-new;templates;mediator;cqrs;vertical-slices;clean-architecture;ddd;minimal-api;mvc;razor-pages;blazor;grpc;console;worker</PackageTags>
+    <Description>dotnet new templates for Vitreous: a minimal API, an MVC app, a Razor Pages app, a Blazor Web App, a gRPC service, a console app and a worker service in vertical slices, and a layered Clean Architecture solution, with validation, caching, a choice of databases, an optional Aspire AppHost, and tests. Item templates add a command, a query, a notification or a pipeline behavior.</Description>
+    <PackageTags>dotnet-new;templates;mediator;cqrs;vertical-slices;clean-architecture;ddd;minimal-api;mvc;razor-pages;blazor;grpc;console;worker;aspire;efcore</PackageTags>
     <IsPackable>true</IsPackable>
     <PackageType>Template</PackageType>
     <IncludeBuildOutput>false</IncludeBuildOutput>
@@ -45,14 +47,20 @@
     <None Include="../../README.md" Pack="true" PackagePath="/" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The templates with an aspire parameter. Their template.json renames APPNAME and excludes the files without it. -->
+    <AspireTemplate Include="vitreous-api;vitreous-mvc;vitreous-razor;vitreous-blazor;vitreous-grpc;vitreous-clean" />
+  </ItemGroup>
+
   <PropertyGroup>
     <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);StageTemplates</TargetsForTfmSpecificContentInPackage>
   </PropertyGroup>
 
   <!--
     Copies content/ to obj/templates/, adds the content-shared/common/ files to every project
-    template, and writes the package version into its template.json (VITREOUS_PACKAGE_VERSION, the
-    default of the vitreous-version parameter). Generated projects then reference the exact
+    template and the content-shared/aspire/ files to the AspireTemplate ones, and writes the
+    package version into each template.json (VITREOUS_PACKAGE_VERSION, the default of the
+    vitreous-version parameter). Generated projects then reference the exact
     Vitreous release the templates shipped with. Runs on dotnet pack, with or without a build.
     Item templates (content/items/) are copied as they are.
   -->
@@ -66,6 +74,8 @@
       <_SharedFile Include="content-shared/common/**" />
       <!-- One item per (template, shared file) pair: batching over _TemplateName. -->
       <_SharedCopy Include="@(_SharedFile)" Template="%(_TemplateName.Filename)" />
+      <_AspireFile Include="content-shared/aspire/**" />
+      <_SharedCopy Include="@(_AspireFile)" Template="%(AspireTemplate.Identity)" />
     </ItemGroup>
 
     <Copy SourceFiles="@(_TemplateFile)"

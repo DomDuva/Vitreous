@@ -9,6 +9,7 @@
     "caching": { "longName": "caching", "shortName": "" },
     "database": { "longName": "database", "shortName": "" },
     "tests": { "longName": "tests", "shortName": "" },
+    "aspire": { "longName": "aspire", "shortName": "" },
     "skipRestore": { "longName": "no-restore", "shortName": "" }
   },
   "usageExamples": [
@@ -16,6 +17,7 @@
     "-n Shop --host mvc",
     "-n Shop --host blazor",
     "-n Shop --database postgres",
-    "-n Shop --host worker --caching redis"
+    "-n Shop --host worker --caching redis",
+    "-n Shop --database postgres --aspire"
   ]
 }

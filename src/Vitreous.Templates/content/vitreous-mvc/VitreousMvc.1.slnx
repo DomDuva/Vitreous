@@ -1,6 +1,10 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/VitreousMvc.1/VitreousMvc.1.csproj" />
+<!--#if (UseAspire) -->
+    <Project Path="src/VitreousMvc.1.AppHost/VitreousMvc.1.AppHost.csproj" />
+    <Project Path="src/VitreousMvc.1.ServiceDefaults/VitreousMvc.1.ServiceDefaults.csproj" />
+<!--#endif -->
   </Folder>
 <!--#if (tests) -->
   <Folder Name="/tests/">

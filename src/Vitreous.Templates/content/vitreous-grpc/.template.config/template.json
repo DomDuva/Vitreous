@@ -17,8 +17,16 @@
     "C5E81B47-2D6A-4F93-B0C8-7A1D4E6F3B01",
     "C5E81B47-2D6A-4F93-B0C8-7A1D4E6F3B02",
     "C5E81B47-2D6A-4F93-B0C8-7A1D4E6F3B03",
-    "C5E81B47-2D6A-4F93-B0C8-7A1D4E6F3B04"
+    "C5E81B47-2D6A-4F93-B0C8-7A1D4E6F3B04",
+    "C5E81B47-2D6A-4F93-B0C8-7A1D4E6F3B05",
+    "C5E81B47-2D6A-4F93-B0C8-7A1D4E6F3B06"
   ],
+  "forms": {
+    "resourceName": { "identifier": "chain", "steps": [ "lowerCaseInvariant", "resourceNameChars", "resourceNameHyphens", "resourceNameTrim" ] },
+    "resourceNameChars": { "identifier": "replace", "pattern": "[^a-z0-9-]", "replacement": "-" },
+    "resourceNameHyphens": { "identifier": "replace", "pattern": "-{2,}", "replacement": "-" },
+    "resourceNameTrim": { "identifier": "replace", "pattern": "^-+|-+$", "replacement": "" }
+  },
   "symbols": {
     "Framework": {
       "type": "parameter",
@@ -65,6 +73,12 @@
       "description": "Add an xUnit test project with service and handler tests.",
       "defaultValue": "true"
     },
+    "aspire": {
+      "type": "parameter",
+      "datatype": "bool",
+      "description": "Add an Aspire AppHost that runs the app (with Redis, if you pick it) and a ServiceDefaults project that sends its logs, traces and metrics to the Aspire dashboard.",
+      "defaultValue": "false"
+    },
     "skipRestore": {
       "type": "parameter",
       "datatype": "bool",
@@ -91,7 +105,46 @@
     "UseGrpc": { "type": "computed", "value": "(true)" },
     "UseBunit": { "type": "computed", "value": "(false)" },
     "UseCaching": { "type": "computed", "value": "(caching != none)" },
-    "Net8": { "type": "computed", "value": "(Framework == net8.0)" }
+    "Net8": { "type": "computed", "value": "(Framework == net8.0)" },
+    "UseAspire": { "type": "computed", "value": "(aspire)" },
+    "Aspire17": { "type": "computed", "value": "(Framework != net8.0 && Framework != net9.0)" },
+    "AspireVersion": {
+      "type": "generated",
+      "generator": "switch",
+      "parameters": {
+        "evaluator": "C++",
+        "cases": [
+          { "condition": "(Aspire17)", "value": "17.0.0" },
+          { "condition": "(true)", "value": "13.6.5" }
+        ]
+      },
+      "replaces": "ASPIRE_VERSION"
+    },
+    "AppName": { "type": "derived", "valueSource": "name", "valueTransform": "identity", "replaces": "APPNAME", "fileRename": "APPNAME" },
+    "AppProject": { "type": "derived", "valueSource": "name", "valueTransform": "identity", "replaces": "APP_PROJECT" },
+    "AppResource": { "type": "derived", "valueSource": "name", "valueTransform": "resourceName", "replaces": "APP_RESOURCE" },
+    "AspireUserSecretsId": { "type": "generated", "generator": "guid", "replaces": "ASPIRE_USER_SECRETS_ID" },
+    "AppHostHttpPort": {
+      "type": "generated",
+      "generator": "port",
+      "parameters": { "low": 15000, "high": 15300 },
+      "replaces": "15000",
+      "onlyIf": [ { "after": "localhost:" } ]
+    },
+    "AppHostOtlpPort": {
+      "type": "generated",
+      "generator": "port",
+      "parameters": { "low": 19000, "high": 19300 },
+      "replaces": "19000",
+      "onlyIf": [ { "after": "localhost:" } ]
+    },
+    "AppHostResourcePort": {
+      "type": "generated",
+      "generator": "port",
+      "parameters": { "low": 20000, "high": 20300 },
+      "replaces": "20000",
+      "onlyIf": [ { "after": "localhost:" } ]
+    }
   },
   "sources": [
     {
@@ -100,7 +153,8 @@
         { "condition": "(!tests)", "exclude": [ "tests/**" ] },
         { "condition": "(Net8)", "exclude": [ "VitreousGrpc.1.slnx" ] },
         { "condition": "(!Net8)", "exclude": [ "VitreousGrpc.1.sln" ] },
-        { "condition": "(caching != redis)", "exclude": [ "compose.yaml" ] }
+        { "condition": "(UseAspire || caching != redis)", "exclude": [ "compose.yaml" ] },
+        { "condition": "(!UseAspire)", "exclude": [ "aspire.config.json", "src/APPNAME.AppHost/**", "src/APPNAME.ServiceDefaults/**" ] }
       ]
     }
   ],
@@ -138,6 +192,8 @@
   },
   "primaryOutputs": [
     { "path": "src/VitreousGrpc.1/VitreousGrpc.1.csproj" },
+    { "condition": "(UseAspire)", "path": "src/APPNAME.AppHost/APPNAME.AppHost.csproj" },
+    { "condition": "(UseAspire)", "path": "src/APPNAME.ServiceDefaults/APPNAME.ServiceDefaults.csproj" },
     { "condition": "(tests)", "path": "tests/VitreousGrpc.1.Tests/VitreousGrpc.1.Tests.csproj" }
   ],
   "postActions": [

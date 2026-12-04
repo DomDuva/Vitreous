@@ -85,7 +85,8 @@
     "UseGrpc": { "type": "computed", "value": "(false)" },
     "UseBunit": { "type": "computed", "value": "(false)" },
     "UseCaching": { "type": "computed", "value": "(caching != none)" },
-    "Net8": { "type": "computed", "value": "(Framework == net8.0)" }
+    "Net8": { "type": "computed", "value": "(Framework == net8.0)" },
+    "UseAspire": { "type": "computed", "value": "(false)" }
   },
   "sources": [
     {

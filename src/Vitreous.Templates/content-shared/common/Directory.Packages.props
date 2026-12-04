@@ -102,6 +102,37 @@
     <PackageVersion Include="Grpc.StatusProto" Version="2.85.0" />
   </ItemGroup>
 <!--#endif -->
+<!--#if (UseAspire) -->
+
+  <ItemGroup>
+    <!--
+      The AppHost. Aspire's version follows the target framework: 17 needs .NET 10 or later, and
+      13.6 is the last release for .NET 8 and 9. Keep all the Aspire.Hosting packages on one version.
+    -->
+<!--#if (Aspire17) -->
+    <PackageVersion Include="Aspire.Hosting.AppHost" Version="ASPIRE_VERSION" />
+    <PackageVersion Include="Aspire.Hosting.Dotnet" Version="ASPIRE_VERSION" />
+<!--#endif -->
+<!--#if (DbPostgres) -->
+    <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="ASPIRE_VERSION" />
+<!--#elseif (DbSqlServer) -->
+    <PackageVersion Include="Aspire.Hosting.SqlServer" Version="ASPIRE_VERSION" />
+<!--#elseif (DbMySql) -->
+    <PackageVersion Include="Aspire.Hosting.MySql" Version="ASPIRE_VERSION" />
+<!--#endif -->
+<!--#if (caching == "redis") -->
+    <PackageVersion Include="Aspire.Hosting.Redis" Version="ASPIRE_VERSION" />
+<!--#endif -->
+    <!-- ServiceDefaults. These versions still support .NET 8 (OpenTelemetry 1.21 doesn't). -->
+    <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery" Version="11.0.1" />
+    <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.20.1" />
+    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.20.1" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.20.2" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.20.2" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="1.20.1" />
+  </ItemGroup>
+<!--#endif -->
 <!--#if (tests) -->
 
   <ItemGroup>

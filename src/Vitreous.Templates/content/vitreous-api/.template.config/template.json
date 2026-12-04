@@ -17,11 +17,17 @@
     "6E1D5C0A-2B47-4F38-9A51-3C8E7D2B1A01",
     "6E1D5C0A-2B47-4F38-9A51-3C8E7D2B1A02",
     "6E1D5C0A-2B47-4F38-9A51-3C8E7D2B1A03",
-    "6E1D5C0A-2B47-4F38-9A51-3C8E7D2B1A04"
+    "6E1D5C0A-2B47-4F38-9A51-3C8E7D2B1A04",
+    "6E1D5C0A-2B47-4F38-9A51-3C8E7D2B1A05",
+    "6E1D5C0A-2B47-4F38-9A51-3C8E7D2B1A06"
   ],
   "forms": {
     "databaseName": { "identifier": "chain", "steps": [ "databaseNameChars", "lowerCaseInvariant" ] },
-    "databaseNameChars": { "identifier": "replace", "pattern": "[^A-Za-z0-9_]", "replacement": "_" }
+    "databaseNameChars": { "identifier": "replace", "pattern": "[^A-Za-z0-9_]", "replacement": "_" },
+    "resourceName": { "identifier": "chain", "steps": [ "lowerCaseInvariant", "resourceNameChars", "resourceNameHyphens", "resourceNameTrim" ] },
+    "resourceNameChars": { "identifier": "replace", "pattern": "[^a-z0-9-]", "replacement": "-" },
+    "resourceNameHyphens": { "identifier": "replace", "pattern": "-{2,}", "replacement": "-" },
+    "resourceNameTrim": { "identifier": "replace", "pattern": "^-+|-+$", "replacement": "" }
   },
   "symbols": {
     "Framework": {
@@ -94,6 +100,12 @@
       "description": "Publish with Native AOT: CreateSlimBuilder and source-generated JSON. Turns off --validation and --devui, and keeps the todos in memory instead of a database.",
       "defaultValue": "false"
     },
+    "aspire": {
+      "type": "parameter",
+      "datatype": "bool",
+      "description": "Add an Aspire AppHost that runs the app with its database and Redis in containers, and a ServiceDefaults project that sends its logs, traces and metrics to the Aspire dashboard.",
+      "defaultValue": "false"
+    },
     "skipRestore": {
       "type": "parameter",
       "datatype": "bool",
@@ -154,7 +166,47 @@
     "UseGrpc": { "type": "computed", "value": "(false)" },
     "UseBunit": { "type": "computed", "value": "(false)" },
     "UseCaching": { "type": "computed", "value": "(caching != none)" },
-    "Net8": { "type": "computed", "value": "(Framework == net8.0)" }
+    "Net8": { "type": "computed", "value": "(Framework == net8.0)" },
+    "UseAspire": { "type": "computed", "value": "(aspire)" },
+    "Aspire17": { "type": "computed", "value": "(Framework != net8.0 && Framework != net9.0)" },
+    "AspireVersion": {
+      "type": "generated",
+      "generator": "switch",
+      "parameters": {
+        "evaluator": "C++",
+        "cases": [
+          { "condition": "(Aspire17)", "value": "17.0.0" },
+          { "condition": "(true)", "value": "13.6.5" }
+        ]
+      },
+      "replaces": "ASPIRE_VERSION"
+    },
+    "AppName": { "type": "derived", "valueSource": "name", "valueTransform": "identity", "replaces": "APPNAME", "fileRename": "APPNAME" },
+    "AppProject": { "type": "derived", "valueSource": "name", "valueTransform": "identity", "replaces": "APP_PROJECT" },
+    "AppResource": { "type": "derived", "valueSource": "name", "valueTransform": "resourceName", "replaces": "APP_RESOURCE" },
+    "AspireDatabaseName": { "type": "derived", "valueSource": "name", "valueTransform": "databaseName", "replaces": "DATABASE_NAME" },
+    "AspireUserSecretsId": { "type": "generated", "generator": "guid", "replaces": "ASPIRE_USER_SECRETS_ID" },
+    "AppHostHttpPort": {
+      "type": "generated",
+      "generator": "port",
+      "parameters": { "low": 15000, "high": 15300 },
+      "replaces": "15000",
+      "onlyIf": [ { "after": "localhost:" } ]
+    },
+    "AppHostOtlpPort": {
+      "type": "generated",
+      "generator": "port",
+      "parameters": { "low": 19000, "high": 19300 },
+      "replaces": "19000",
+      "onlyIf": [ { "after": "localhost:" } ]
+    },
+    "AppHostResourcePort": {
+      "type": "generated",
+      "generator": "port",
+      "parameters": { "low": 20000, "high": 20300 },
+      "replaces": "20000",
+      "onlyIf": [ { "after": "localhost:" } ]
+    }
   },
   "sources": [
     {
@@ -162,7 +214,8 @@
         { "condition": "(!tests)", "exclude": [ "tests/**" ] },
         { "condition": "(Net8)", "exclude": [ "VitreousApi.1.slnx" ] },
         { "condition": "(!Net8)", "exclude": [ "VitreousApi.1.sln" ] },
-        { "condition": "(caching != redis && !ServerDatabase)", "exclude": [ "compose.yaml" ] },
+        { "condition": "(UseAspire || (caching != redis && !ServerDatabase))", "exclude": [ "compose.yaml" ] },
+        { "condition": "(!UseAspire)", "exclude": [ "aspire.config.json", "src/APPNAME.AppHost/**", "src/APPNAME.ServiceDefaults/**" ] },
         { "condition": "(!aot)", "exclude": [ "src/VitreousApi.1/Common/AppJsonContext.cs" ] },
         { "condition": "(UseEfCore)", "exclude": [ "src/VitreousApi.1/Features/Todos/TodoStore.cs" ] },
         { "condition": "(!UseEfCore)", "exclude": [ "src/VitreousApi.1/Data/**", "src/VitreousApi.1/Features/Todos/Todo.cs", "tests/VitreousApi.1.Tests/ApiFactory.cs", ".config/**" ] },
@@ -204,6 +257,8 @@
   },
   "primaryOutputs": [
     { "path": "src/VitreousApi.1/VitreousApi.1.csproj" },
+    { "condition": "(UseAspire)", "path": "src/APPNAME.AppHost/APPNAME.AppHost.csproj" },
+    { "condition": "(UseAspire)", "path": "src/APPNAME.ServiceDefaults/APPNAME.ServiceDefaults.csproj" },
     { "condition": "(tests)", "path": "tests/VitreousApi.1.Tests/VitreousApi.1.Tests.csproj" }
   ],
   "postActions": [
