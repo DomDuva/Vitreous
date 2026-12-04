@@ -44,6 +44,7 @@ public static class ApplicationBuilderExtensions
         services.TryAddSingleton<DevUIState>();
         services.TryAddSingleton<DevUISerializer>();
         services.TryAddSingleton<SseConnectionManager>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Vitreous.Agents.IAgentToolAuditSink, AgentToolTraceSink>());
 
         // TracingBehavior must be the outermost pipeline behavior so it records
         // every dispatch — including cases where an inner behavior (e.g. CachingBehavior)

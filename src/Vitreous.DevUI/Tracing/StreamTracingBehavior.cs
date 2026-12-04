@@ -134,6 +134,7 @@ public sealed class StreamTracingBehavior<TMessage, TResult> : IStreamPipelineBe
             SerializedInput     = _serializer.SerializePayload(message),
             Logs                = logs,
             CorrelationId       = System.Diagnostics.Activity.Current?.TraceId.ToString(),
+            AgentTool           = AgentToolTrace.FromCurrent(),
             StreamId            = streamId,
             StreamPhase         = StreamPhase.Opened
         };

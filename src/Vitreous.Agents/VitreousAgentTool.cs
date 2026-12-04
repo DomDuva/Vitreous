@@ -28,13 +28,7 @@ public abstract class VitreousAgentTool : AIFunction
         _serializerOptions = serializerOptions;
         _additionalProperties = new Dictionary<string, object?>
         {
-            [RiskPropertyKey]   = descriptor.Risk switch
-            {
-                ToolRisk.Read        => "read",
-                ToolRisk.Write       => "write",
-                ToolRisk.Destructive => "destructive",
-                _                    => descriptor.Risk.ToString(),
-            },
+            [RiskPropertyKey]   = Internal.AgentToolTelemetry.RiskName(descriptor.Risk),
             [DryRunPropertyKey] = descriptor.SupportsDryRun,
         };
     }
