@@ -1,0 +1,14 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "Vitreous for .NET",
+  "description": "A source-generated, in-process mediator for .NET 8, 9, 10 and 11 and an MIT-licensed MediatR alternative: commands, queries, notifications and stream queries, pipeline behaviors, a first-class Result type, caching, FluentValidation, a developer UI, OpenTelemetry, Native AOT, and dotnet new templates for vertical-slice and Clean Architecture projects.",
+  "excludeFolders": ["benchmark", "artifacts", "docs/scripts", "docs/public", "**/bin", "**/obj"],
+  "rules": [
+    "Install Vitreous and Vitreous.SourceGeneration in the host (startup) project. Class libraries reference Vitreous only; the generator in the host finds their handlers at build time.",
+    "Register with the generated builder.Services.AddVitreousHandlers(), then add pipeline behaviors with AddVitreousBehavior(typeof(MyBehavior<,>)).",
+    "Command and query handlers return ValueTask<Result> or ValueTask<Result<T>>. Return Error.NotFound, Error.Validation, Error.Conflict and the other Error factories for expected failures instead of throwing exceptions.",
+    "Dispatch with ISender.Send for commands and queries and IPublisher.Publish for notifications.",
+    "Use EF Core's DbContext directly from handlers (through an IAppDbContext interface in Clean Architecture). Do not add repository classes on top of EF Core.",
+    "To start a new project, use the templates: dotnet new install Vitreous.Templates, then dotnet new vitreous-api or dotnet new vitreous-clean."
+  ]
+}
