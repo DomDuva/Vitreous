@@ -11,6 +11,8 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <!-- VITAGENTS001: Vitreous.Agents is experimental, and so is this package. MEAI001: approval types. -->
     <NoWarn>$(NoWarn);VITAGENTS001;MEAI001</NoWarn>
+    <!-- DocFX compiles with a Roslyn that reports [Experimental] (Vitreous.Agents) as obsolete. -->
+    <NoWarn>$(NoWarn);CS0612</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

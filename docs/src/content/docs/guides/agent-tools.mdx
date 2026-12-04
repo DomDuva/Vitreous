@@ -1,0 +1,267 @@
+---
+title: Agent tools
+description: Turn commands and queries into tools for AI agents (Agent Framework, Microsoft.Extensions.AI, MCP), with approval by risk level, an audit trail, call budgets, dry runs and tracing.
+sidebar:
+  order: 11
+---
+
+import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+An AI agent works by calling tools: the model reads each tool's name, description and argument schema, decides to call one, and reads what comes back. A Vitreous command or query already has most of what a tool needs: a typed request, exactly one handler, a `Result` with typed errors, and a pipeline that validates, caches and traces it. `Vitreous.Agents` turns the messages you mark with `[AgentTool]` into tools, so an agent calls the same handler your HTTP endpoint does.
+
+The tools are Microsoft.Extensions.AI `AIFunction`s. They work with [Microsoft Agent Framework](https://learn.microsoft.com/agent-framework/), with any `IChatClient`, and, through `Vitreous.Agents.Mcp`, with any [Model Context Protocol](https://modelcontextprotocol.io) client.
+
+<Aside type="caution" title="Preview">
+`Vitreous.Agents` and `Vitreous.Agents.Mcp` are marked `[Experimental("VITAGENTS001")]`: their API can still change, and the 1.0 freeze does not cover them. Add `VITAGENTS001` to `<NoWarn>` to use them.
+</Aside>
+
+## Install and register
+
+```sh
+dotnet add package Vitreous.Agents
+```
+
+```xml
+<!-- The agent API is experimental. MEAI001: Microsoft.Extensions.AI's approval types are too. -->
+<NoWarn>$(NoWarn);VITAGENTS001;MEAI001</NoWarn>
+```
+
+```csharp
+builder.Services.AddVitreousHandlers();     // generated: handlers, and every [AgentTool] message as a tool
+builder.Services.AddVitreousAgentTools();   // IVitreousAgentTools, with default options
+```
+
+With the source generator, `AddVitreousHandlers()` registers the tools for you, also the ones in referenced projects, with no reflection. Without the generator, pass the assemblies to scan, `AddVitreousAgentTools(typeof(Program).Assembly)`, or register each tool with `AddVitreousAgentCommand<TCommand, TResult>()` and `AddVitreousAgentQuery<TQuery, TResult>()`.
+
+## Make a message a tool
+
+```csharp
+/// <summary>Restarts a Kubernetes deployment by rolling its pods.</summary>
+/// <param name="Namespace">Namespace of the deployment.</param>
+/// <param name="Name">Name of the deployment.</param>
+[AgentTool("k8s_restart_deployment", Risk = ToolRisk.Write, SupportsDryRun = true)]
+public sealed record RestartDeployment(string Namespace, string Name) : ICommand<RolloutStatus>;
+```
+
+- **Name.** The name the model calls. It defaults to the type name in snake_case without a `Command` or `Query` suffix, so `GetOrderQuery` becomes `get_order`. Use 1 to 64 letters, digits, underscores or hyphens (`VIT006` otherwise).
+- **Description.** The XML doc `<summary>`, a `[Description]` on the type, or `[AgentTool(Description = "...")]`. **The description is the prompt**: the model reads it to decide when to call the tool, so say what the tool does and when to use it. The record's `<param>` tags (or the properties' summaries) describe the arguments. The generator warns with `VIT007` when a tool has no description.
+- **Risk.** `Read`, `Write` or `Destructive`. Queries default to `Read` and commands to `Write`. The risk decides [approval](#approval).
+- **Tags.** `[AgentTool(Tags = ["orders"])]`, for picking the tools one agent gets.
+
+`[AgentTool]` goes on an `ICommand`, `ICommand<TResult>` or `IQuery<TResult>`. Notifications and stream queries can't be tools (`VIT004`).
+
+## Give the tools to an agent
+
+`IVitreousAgentTools` holds the tools. `Tools` is all of them, `GetTools(predicate)` filters them, and `ForRun(runId)` returns them for one agent run (see [Runs and calls](#runs-and-calls)).
+
+<Tabs syncKey="agent-host">
+<TabItem label="Agent Framework">
+
+```csharp
+var tools = app.Services.GetRequiredService<IVitreousAgentTools>();
+
+var agent = new HarnessAgent(
+    chatClient,
+    new HarnessAgentOptions { ChatOptions = new ChatOptions { Tools = [.. tools.ForRun(runId)] } },
+    loggerFactory: null,
+    services: app.Services);
+```
+
+</TabItem>
+<TabItem label="IChatClient">
+
+```csharp
+var tools = app.Services.GetRequiredService<IVitreousAgentTools>();
+
+using var client = new FunctionInvokingChatClient(chatClient);
+var response = await client.GetResponseAsync(
+    "Ship order SO-1001 to the Netherlands.",
+    new ChatOptions { Tools = [.. tools.ForRun(runId)] });
+```
+
+`FunctionInvokingChatClient` handles approval too: a tool that needs approval comes back as a `ToolApprovalRequestContent`, and you send the `ToolApprovalResponseContent` in the next request.
+
+</TabItem>
+</Tabs>
+
+Each call binds the model's arguments to the message, sends it through `ISender` in a new DI scope (so scoped services such as a `DbContext` work), and runs every pipeline behavior on the way.
+
+## What the model gets back
+
+The `Result` becomes tool output, never an exception, so the agent run goes on and the model can react.
+
+| The handler returns | The model reads |
+|---|---|
+| A value | The value as JSON. A command with no result returns `{"ok":true}`. |
+| `Error.Validation(...)` | `{"error":"VALIDATION","message":"...","failures":{"field":["..."]}}`, which the model can fix and retry |
+| Any other `Error` | `{"error":"NOT_FOUND","message":"..."}`, with the error's `Code` |
+| Arguments that don't fit the message | A `VALIDATION` error that names the problem, and the handler does not run |
+| An exception | `{"error":"INTERNAL",...}` with a fixed message. The exception is logged, and its message and stack trace never reach the model, since they can hold secrets |
+
+## Approval
+
+`Write` and `Destructive` tools need approval by default. They are wrapped in an `ApprovalRequiredAIFunction`, so Agent Framework (or `FunctionInvokingChatClient`) stops and hands you a `ToolApprovalRequestContent`. You answer in the same session with `request.CreateResponse(approved)`. Denying never runs the handler.
+
+```csharp
+var response = await agent.RunAsync("Restart the web deployment.", session);
+
+var request = response.Messages.SelectMany(m => m.Contents).OfType<ToolApprovalRequestContent>().Single();
+// ...show it to a person...
+response = await agent.RunAsync(new ChatMessage(ChatRole.User, [request.CreateResponse(approved)]), session);
+```
+
+Change which risk levels need approval with `RequireApprovalFor`:
+
+```csharp
+builder.Services.AddVitreousAgentTools(options =>
+{
+    options.RequireApprovalFor.Remove(ToolRisk.Write);   // only destructive tools ask
+});
+```
+
+Destructive tools can only run without approval when you also set `AllowUnattendedDestructive = true`. Startup fails otherwise, and with it a warning is logged. Each tool's risk is also in `AdditionalProperties["vitreous.risk"]` (`"read"`, `"write"`, `"destructive"`), so Agent Framework's auto-approval rules and your UI can read it.
+
+### Show what a call would do
+
+Mark a tool `SupportsDryRun = true`, and have its handler report what it would do when `AgentToolCall.Current.IsDryRun` is set:
+
+```csharp
+public async ValueTask<Result<RolloutStatus>> Handle(RestartDeployment command, CancellationToken ct)
+{
+    var deployment = await _cluster.GetDeploymentAsync(command.Namespace, command.Name, ct);
+    if (AgentToolCall.Current is { IsDryRun: true })
+        return RolloutStatus.Planned($"Would restart {deployment.Pods.Count} pods.");
+
+    return await _cluster.RestartAsync(deployment, ct);
+}
+```
+
+Then an approval screen can run the call as a preview before anyone approves it. A preview needs no approval and isn't counted against a [budget](#budgets). It returns `null` for a tool without dry-run support.
+
+```csharp
+var call = (FunctionCallContent)request.ToolCall;
+JsonElement? preview = await tools.PreviewAsync(call);                 // "Would restart 3 pods."
+JsonElement arguments = tool.GetService<VitreousAgentTool>()!.MaskArguments(call.Arguments);   // [Sensitive] values as "***"
+```
+
+## Runs and calls
+
+The ambient `AgentToolCall.Current` tells a handler it is running for an agent: the tool, the call id, the run id, whether it's a dry run, and any values the host passed. It is `null` for any other send, so the same handler serves your HTTP endpoint too.
+
+The run id groups calls for [budgets](#budgets), the [audit](#audit) and [tracing](#tracing). Get the tools for one run with `ForRun`. Every call they make carries the run id and your values, and tools that need approval keep asking:
+
+```csharp
+var runTools = tools.ForRun(runId, new Dictionary<object, object?> { ["agent"] = "ops" });
+```
+
+`Vitreous.Agents` only depends on the Microsoft.Extensions.AI abstractions, which have no ambient call id. To record the model's function call id, put it in `AIFunctionArguments.Context` under `AgentToolCall.CallIdKey` from your host's function-invocation middleware (with `FunctionInvokingChatClient`, `FunctionInvokingChatClient.CurrentContext.CallContent.CallId`).
+
+## Budgets
+
+A model stuck in a loop can call the same tool again and again. Budgets limit that. A call over a limit doesn't run: the model gets `{"error":"BUDGET_EXCEEDED","message":"..."}` as tool output, which tells it to finish with what it has.
+
+```csharp
+builder.Services.AddVitreousAgentTools(options =>
+{
+    options.DefaultBudget = new AgentToolBudget { MaxCallsPerRun = 20 };
+    options.Budgets["k8s_restart_deployment"] = new AgentToolBudget { MaxCallsPerRun = 2, MaxCallsPerMinute = 5 };
+});
+```
+
+- `MaxCallsPerRun` counts the calls of one tool in one run, by the run id. Calls without a run id aren't counted, and a warning is logged once per tool.
+- `MaxCallsPerMinute` counts the calls of one tool in any 60 seconds, across all runs. Use it to protect a rate-limited API behind the tool.
+- Calls with bad arguments count too, so a model that keeps sending them runs out of budget. A name in `Budgets` that matches no tool fails at startup.
+
+## Audit
+
+Every call, including bad arguments, budget refusals and cache hits, produces one `AgentToolAuditEntry`: the tool, the call and run ids, your context values, the arguments, the outcome (`Succeeded`, `Failed`, `InvalidArguments`, `BudgetExceeded`, `Faulted`, `Canceled`), the error code, the duration, and whether it was a cache hit or a dry run.
+
+Mark secrets with `[Sensitive]`, and the audit shows `"***"` instead, also in nested records and lists:
+
+```csharp
+public sealed record ConnectDatabase(string Host, [Sensitive] string ApiKey) : ICommand<string>;
+```
+
+A sink that logs each call (category `Vitreous.Agents.Audit`, without the arguments) is always registered. Add your own sinks to store the entries, for example in a database. Sinks are resolved from the call's DI scope, and a sink that throws is logged without changing the tool output.
+
+```csharp
+public sealed class DbAuditSink(IDbContextFactory<AppDbContext> factory) : IAgentToolAuditSink
+{
+    public async ValueTask WriteAsync(AgentToolAuditEntry entry, CancellationToken ct)
+    {
+        await using var db = await factory.CreateDbContextAsync(ct);
+        db.ToolCalls.Add(new ToolCall(entry.Tool.Name, entry.RunId, entry.Outcome.ToString(), entry.Arguments.GetRawText()));
+        await db.SaveChangesAsync(ct);
+    }
+}
+
+builder.Services.AddScoped<IAgentToolAuditSink, DbAuditSink>();
+```
+
+## Caching read-only tools
+
+A `Read` tool is a query, so [`Vitreous.Caching`](/Vitreous/guides/caching/) works on it as it is: implement `ICacheableQuery<T>`, and a model that asks the same question twice gets the cached answer without the handler running. The audit entry, the trace and the span record the cache hit. A cache hit in a query the handler sends doesn't count as a cache hit of the call itself.
+
+## Tracing
+
+Each call gets a `vitreous agent_tool <name>` span on the `Vitreous` ActivitySource, which you already listen to for [OpenTelemetry](/Vitreous/guides/opentelemetry/). It carries the OpenTelemetry GenAI attributes `gen_ai.tool.name`, `gen_ai.tool.call.id` and `gen_ai.tool.type`, plus `vitreous.agent.risk`, `.run_id`, `.dry_run`, `.outcome` and `.cache_hit`. It nests under Agent Framework's `execute_tool` span, and the dispatch span nests under it. A `vitreous.agent_tool.calls` counter on the `Vitreous` meter counts calls by tool and outcome.
+
+<Aside>
+The OpenTelemetry GenAI conventions are still in development, so these attribute names may change when they do.
+</Aside>
+
+In the [developer UI](/Vitreous/guides/developer-ui/), the **Agent** filter groups dispatches by run and then by tool call, including the sends a handler made and the calls that never reached a handler.
+
+## Native AOT
+
+Tools work in trimmed and Native AOT apps: the generator registers them without reflection and passes their doc comments along, so descriptions work without an XML documentation file. Give the tools a `JsonSerializerContext` with every tool's request and result type:
+
+```csharp
+builder.Services.AddVitreousAgentTools(options =>
+    options.JsonSerializerOptions = new JsonSerializerOptions
+    {
+        TypeInfoResolver            = JsonTypeInfoResolver.Combine(AppJsonContext.Default, AIJsonUtilities.DefaultOptions.TypeInfoResolver),
+        PropertyNamingPolicy        = JsonNamingPolicy.CamelCase,
+        PropertyNameCaseInsensitive = true,
+    });
+```
+
+[`samples/Vitreous.Sample.Agents`](https://github.com/DomDuva/Vitreous/tree/main/samples/Vitreous.Sample.Agents) runs an Agent Framework agent published with Native AOT: it reads an order, previews the cancellation, waits for approval and cancels it.
+
+## Serve the tools over MCP
+
+`Vitreous.Agents.Mcp` serves the same tools from a Model Context Protocol server, for Claude Code, Cursor, VS Code or any other MCP client.
+
+```sh
+dotnet add package Vitreous.Agents.Mcp
+```
+
+```csharp
+builder.Services.AddVitreousHandlers();
+builder.Services.AddVitreousAgentTools();
+builder.Services.AddMcpServer()
+    .WithStdioServerTransport()        // or .WithHttpTransport() from ModelContextProtocol.AspNetCore
+    .WithVitreousAgentTools();
+```
+
+Each tool keeps its name, description, argument schema and output. Failures are MCP error results. The risk becomes the `readOnlyHint` and `destructiveHint` annotations. Calls go through the agent tool, so budgets, the audit and tracing apply: the MCP session id is the run id.
+
+MCP has no approval round trip like Agent Framework's, so `ApprovalMode` decides what happens to tools that need approval:
+
+| `McpApprovalMode` | What happens |
+|---|---|
+| `Elicit` (default) | The server asks the user through MCP elicitation, with the arguments (`[Sensitive]` values masked) and the dry-run preview. The tool runs only when the user approves. When the client can't ask (no elicitation support, or a stateless session), the call is refused with `APPROVAL_REQUIRED`. |
+| `Exclude` | Tools that need approval aren't served. |
+| `TrustClient` | The tools are served, and the client's own confirmation is trusted (most coding agents ask before each call). A warning is logged for destructive tools. |
+
+```csharp
+.WithVitreousAgentTools(options =>
+{
+    options.ApprovalMode = McpApprovalMode.TrustClient;
+    options.Filter = tool => tool.Tags.Contains("orders");
+});
+```
+
+## Diagnostics
+
+The source generator checks the tools at build time: `VIT004` (the type can't be a tool), `VIT005` (two tools with the same name), `VIT006` (a name models reject), `VIT007` (no description) and `VIT008` (a parameter typed `object`, or a dictionary with non-string keys). See [Diagnostics](/Vitreous/reference/diagnostics/).

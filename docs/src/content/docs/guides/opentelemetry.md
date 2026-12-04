@@ -48,6 +48,7 @@ Spans are `ActivityKind.Internal`, a child of the current span, e.g. the ASP.NET
 | `vitreous stream {Message}` | `CreateStream(...)`. Ends when the stream's enumerator is disposed |
 | `vitreous publish {Notification}` | `Publish(...)` |
 | `vitreous handle {Handler}` | each notification handler, as a child of the publish span |
+| `vitreous agent_tool {tool}` | each [agent tool](/Vitreous/guides/agent-tools/#tracing) call, as the parent of its dispatch span |
 
 | Tag | Value |
 |---|---|
@@ -71,6 +72,7 @@ Spans are `ActivityKind.Internal`, a child of the current span, e.g. the ASP.NET
 | `vitreous.dispatch.duration` (histogram, `s`) | `Vitreous` | `vitreous.message.kind`, `vitreous.message.type`, `vitreous.dispatch.outcome`, `error.type` |
 | `vitreous.cache.requests` (counter) | `Vitreous.Caching` | `vitreous.cache.result` (`hit`, `miss`, or `coalesced` when stampede protection shared another caller's handler run), `vitreous.message.type` |
 | `vitreous.cache.invalidations` (counter) | `Vitreous.Caching` | `vitreous.cache.invalidation.kind` (`key` or `tag`), `vitreous.message.type` |
+| `vitreous.agent_tool.calls` (counter) | `Vitreous` | `gen_ai.tool.name`, `vitreous.agent.outcome` (see [Agent tools](/Vitreous/guides/agent-tools/#tracing)) |
 
 The [Developer UI](/Vitreous/guides/developer-ui/) and OpenTelemetry are independent: either works without the other, and both can run together.
 

@@ -7,6 +7,8 @@
           "src": "../../src",
           "files": [
             "Vitreous/Vitreous.csproj",
+            "Vitreous.Agents/Vitreous.Agents.csproj",
+            "Vitreous.Agents.Mcp/Vitreous.Agents.Mcp.csproj",
             "Vitreous.Caching/Vitreous.Caching.csproj",
             "Vitreous.Caching.Redis/Vitreous.Caching.Redis.csproj",
             "Vitreous.DevUI/Vitreous.DevUI.csproj",
