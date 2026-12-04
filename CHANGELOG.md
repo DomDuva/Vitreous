@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.0] - 2026-12-04
+
+The first stable release. From here on, the public API of every package follows [Semantic Versioning](https://semver.org): a 1.x release doesn't break code built against an earlier 1.x. `Vitreous.Agents` and `Vitreous.Agents.Mcp` stay `[Experimental("VITAGENTS001")]`, outside that promise, and so do the `Vitreous.Internal` types and `[EditorBrowsable(Never)]` members the generated code uses. Apps see no API changes apart from the developer UI types below.
+
+### Changed
+
+- `Vitreous.DevUI`: the types it uses internally are no longer public: `SseConnectionManager`, `SseSubscription`, `VitreousDevUIMiddleware`, `DevUISerializer`, `TraceContext`, `TracingBehavior<,>`, `NotificationTracingBehavior<>` and `StreamTracingBehavior<,>`. `AddVitreousDevUI`, `UseVitreousDevUI`, `MapVitreousDevUI`, `VitreousDevUIOptions`, `DevUIState`, `TraceStore` and the trace records stay public.
+
+### Added
+
+- README: a Versioning section (what 1.x promises and what it doesn't), and a link to the Agent tools guide.
+
+---
+
 ## [0.9.0] - 2026-12-04
 
 ### Added

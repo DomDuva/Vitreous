@@ -3,18 +3,6 @@ Vitreous.DevUI.DevUIState
 Vitreous.DevUI.DevUIState.DevUIState() -> void
 Vitreous.DevUI.DevUIState.IsActive.get -> bool
 Vitreous.DevUI.Extensions.ApplicationBuilderExtensions
-Vitreous.DevUI.Middleware.SseConnectionManager
-Vitreous.DevUI.Middleware.SseConnectionManager.Broadcast(Vitreous.DevUI.Tracing.ExecutionTrace! trace) -> void
-Vitreous.DevUI.Middleware.SseConnectionManager.ClientCount.get -> int
-Vitreous.DevUI.Middleware.SseConnectionManager.Dispose() -> void
-Vitreous.DevUI.Middleware.SseConnectionManager.SseConnectionManager(Vitreous.DevUI.Tracing.DevUISerializer! serializer, Vitreous.DevUI.VitreousDevUIOptions! options) -> void
-Vitreous.DevUI.Middleware.SseConnectionManager.Subscribe() -> Vitreous.DevUI.Middleware.SseSubscription!
-Vitreous.DevUI.Middleware.SseSubscription
-Vitreous.DevUI.Middleware.SseSubscription.Dispose() -> void
-Vitreous.DevUI.Middleware.SseSubscription.Reader.get -> System.Threading.Channels.ChannelReader<string!>!
-Vitreous.DevUI.Middleware.VitreousDevUIMiddleware
-Vitreous.DevUI.Middleware.VitreousDevUIMiddleware.InvokeAsync(Microsoft.AspNetCore.Http.HttpContext! context) -> System.Threading.Tasks.Task!
-Vitreous.DevUI.Middleware.VitreousDevUIMiddleware.VitreousDevUIMiddleware(Microsoft.AspNetCore.Http.RequestDelegate! next, Vitreous.DevUI.Tracing.TraceStore! store, Vitreous.DevUI.Middleware.SseConnectionManager! sse, Vitreous.DevUI.Tracing.DevUISerializer! serializer, Vitreous.DevUI.VitreousDevUIOptions! options) -> void
 Vitreous.DevUI.Tracing.AgentToolTrace
 Vitreous.DevUI.Tracing.AgentToolTrace.<Clone>$() -> Vitreous.DevUI.Tracing.AgentToolTrace!
 Vitreous.DevUI.Tracing.AgentToolTrace.AgentToolTrace(string! ToolName, string? CallId, string? RunId, string! Risk, bool IsDryRun) -> void
@@ -30,10 +18,6 @@ Vitreous.DevUI.Tracing.AgentToolTrace.RunId.get -> string?
 Vitreous.DevUI.Tracing.AgentToolTrace.RunId.init -> void
 Vitreous.DevUI.Tracing.AgentToolTrace.ToolName.get -> string!
 Vitreous.DevUI.Tracing.AgentToolTrace.ToolName.init -> void
-Vitreous.DevUI.Tracing.DevUISerializer
-Vitreous.DevUI.Tracing.DevUISerializer.DevUISerializer(Vitreous.DevUI.VitreousDevUIOptions! options) -> void
-Vitreous.DevUI.Tracing.DevUISerializer.SerializePayload<T>(T? value) -> string?
-Vitreous.DevUI.Tracing.DevUISerializer.SerializeTrace<T>(T trace) -> string!
 Vitreous.DevUI.Tracing.ErrorSnapshot
 Vitreous.DevUI.Tracing.ErrorSnapshot.<Clone>$() -> Vitreous.DevUI.Tracing.ErrorSnapshot!
 Vitreous.DevUI.Tracing.ErrorSnapshot.Code.get -> string!
@@ -90,17 +74,9 @@ Vitreous.DevUI.Tracing.MessageCategory.Command = 0 -> Vitreous.DevUI.Tracing.Mes
 Vitreous.DevUI.Tracing.MessageCategory.Notification = 2 -> Vitreous.DevUI.Tracing.MessageCategory
 Vitreous.DevUI.Tracing.MessageCategory.Query = 1 -> Vitreous.DevUI.Tracing.MessageCategory
 Vitreous.DevUI.Tracing.MessageCategory.StreamQuery = 3 -> Vitreous.DevUI.Tracing.MessageCategory
-Vitreous.DevUI.Tracing.NotificationTracingBehavior<TNotification>
-Vitreous.DevUI.Tracing.NotificationTracingBehavior<TNotification>.Handle(TNotification notification, Vitreous.Abstractions.NotificationHandlerDelegate<TNotification>! next, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
-Vitreous.DevUI.Tracing.NotificationTracingBehavior<TNotification>.NotificationTracingBehavior(Vitreous.DevUI.Tracing.TraceStore! store, Vitreous.DevUI.Tracing.DevUISerializer! serializer, Vitreous.DevUI.DevUIState! state) -> void
 Vitreous.DevUI.Tracing.StreamPhase
 Vitreous.DevUI.Tracing.StreamPhase.Closed = 1 -> Vitreous.DevUI.Tracing.StreamPhase
 Vitreous.DevUI.Tracing.StreamPhase.Opened = 0 -> Vitreous.DevUI.Tracing.StreamPhase
-Vitreous.DevUI.Tracing.StreamTracingBehavior<TMessage, TResult>
-Vitreous.DevUI.Tracing.StreamTracingBehavior<TMessage, TResult>.Handle(TMessage message, Vitreous.Abstractions.StreamQueryHandlerDelegate<TMessage, TResult>! next, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Vitreous.Result<System.Collections.Generic.IAsyncEnumerable<TResult>!>>
-Vitreous.DevUI.Tracing.StreamTracingBehavior<TMessage, TResult>.StreamTracingBehavior(Vitreous.DevUI.Tracing.TraceStore! store, Vitreous.DevUI.Tracing.DevUISerializer! serializer, Vitreous.DevUI.DevUIState! state, Vitreous.DevUI.VitreousDevUIOptions! options) -> void
-Vitreous.DevUI.Tracing.TraceContext
-Vitreous.DevUI.Tracing.TraceContext.TraceContext() -> void
 Vitreous.DevUI.Tracing.TraceLogEntry
 Vitreous.DevUI.Tracing.TraceLogEntry.<Clone>$() -> Vitreous.DevUI.Tracing.TraceLogEntry!
 Vitreous.DevUI.Tracing.TraceLogEntry.Deconstruct(out Microsoft.Extensions.Logging.LogLevel Level, out string! Message, out System.DateTimeOffset Timestamp) -> void
@@ -119,9 +95,6 @@ Vitreous.DevUI.Tracing.TraceStore.Count.get -> int
 Vitreous.DevUI.Tracing.TraceStore.GetAll() -> System.Collections.Generic.IReadOnlyList<Vitreous.DevUI.Tracing.ExecutionTrace!>!
 Vitreous.DevUI.Tracing.TraceStore.TraceAdded -> System.Action<Vitreous.DevUI.Tracing.ExecutionTrace!>?
 Vitreous.DevUI.Tracing.TraceStore.TraceStore(int capacity = 500) -> void
-Vitreous.DevUI.Tracing.TracingBehavior<TMessage, TResult>
-Vitreous.DevUI.Tracing.TracingBehavior<TMessage, TResult>.Handle(TMessage message, Vitreous.Abstractions.MessageHandlerDelegate<TMessage, TResult>! next, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Vitreous.Result<TResult>>
-Vitreous.DevUI.Tracing.TracingBehavior<TMessage, TResult>.TracingBehavior(Vitreous.DevUI.Tracing.TraceStore! store, Vitreous.DevUI.Tracing.DevUISerializer! serializer, Vitreous.DevUI.DevUIState! state) -> void
 Vitreous.DevUI.VitreousDevUIOptions
 Vitreous.DevUI.VitreousDevUIOptions.Enabled.get -> bool?
 Vitreous.DevUI.VitreousDevUIOptions.Enabled.set -> void
