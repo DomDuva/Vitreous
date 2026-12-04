@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Agent skills in the `Vitreous` package: `vitreous-clean-architecture` (which layer each piece goes in, EF Core through `IAppDbContext` without repositories, the generator on the host only) and `vitreous-ddd` (aggregates that return `Result`, value objects, domain events published after `SaveChanges`). Copy them into your coding agent's folder with `dotnet-package-skills install`, or install them in Claude Code from the plugin marketplace in this repository: `/plugin marketplace add DomDuva/Vitreous`. In evaluations on layered solutions, agents with the skills followed the architecture on every check, and without them missed four or five of eleven. The `vitreous-clean` README shows the install commands. See [Coding agents](https://domduva.github.io/Vitreous/guides/coding-agents/).
+
 ### Changed
 
 - Every package has an icon on nuget.org, and clearer descriptions and tags: `Vitreous` is described as a source-generated mediator and MIT-licensed MediatR alternative for .NET 8, 9, 10 and 11, and tagged `mediatr`, `mediatr-alternative`, `native-aot`, `opentelemetry`, `clean-architecture` and `ddd`.

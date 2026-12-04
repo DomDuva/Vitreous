@@ -1,0 +1,21 @@
+{
+  "name": "vitreous",
+  "description": "Agent skills for Vitreous, the source-generated mediator for .NET.",
+  "author": {
+    "name": "DomDuva",
+    "url": "https://github.com/DomDuva"
+  },
+  "homepage": "https://domduva.github.io/Vitreous/guides/coding-agents/",
+  "repository": "https://github.com/DomDuva/Vitreous",
+  "license": "MIT",
+  "keywords": [
+    "dotnet",
+    "csharp",
+    "mediator",
+    "cqrs",
+    "clean-architecture",
+    "ddd",
+    "efcore"
+  ],
+  "skills": "."
+}

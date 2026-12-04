@@ -66,6 +66,11 @@ jobs:
           done
           unzip -l ./artifacts/Vitreous.SourceGeneration.*.nupkg | grep -q "analyzers/dotnet/cs/Vitreous.SourceGeneration.dll" \
             || { echo "::error::Vitreous.SourceGeneration.dll is not packed under analyzers/dotnet/cs"; exit 1; }
+          # Every agent skill, with its references, ships in the Vitreous package.
+          contents=$(unzip -Z1 ./artifacts/Vitreous.${{ env.CI_PACKAGE_VERSION }}.nupkg)
+          for file in $(cd src/Vitreous && find skills -type f -not -path "skills/.claude-plugin/*"); do
+            grep -qx "$file" <<< "$contents" || { echo "::error::$file is not packed in the Vitreous package"; exit 1; }
+          done
 
       - name: Upload packages
         uses: actions/upload-artifact@v7

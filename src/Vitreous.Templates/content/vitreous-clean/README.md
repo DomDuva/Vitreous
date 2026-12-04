@@ -272,6 +272,18 @@ The infrastructure and host tests run on the real database, in a container that 
 
 The source generator is installed on the host only. It finds the handlers in every layer at build time, so there is nothing to register.
 
+## Coding agents
+
+The Vitreous package ships two agent skills that keep a coding agent to this layout: which layer each piece goes in, EF Core without repositories, aggregates that return `Result`, and domain events published after saving. Copy them into the folder your agent reads:
+
+```sh
+dotnet tool install -g dotnet-package-skills --prerelease
+dotnet-package-skills install                               # .agents/skills, for most agents
+dotnet-package-skills install --destination .claude/skills  # Claude Code
+```
+
+Run it again after you upgrade Vitreous, so the skills match the version you use. See [Coding agents](https://domduva.github.io/Vitreous/guides/coding-agents/).
+
 ## Learn more
 
 - [Project templates](https://domduva.github.io/Vitreous/guides/templates/): every option of this template
