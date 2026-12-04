@@ -9,7 +9,7 @@ import { Aside, Steps } from '@astrojs/starlight/components';
 
 This tutorial builds a small orders API from an empty project: a command that creates an order, a query that reads it back, a pipeline behavior that logs every dispatch, and the endpoints that send them. The code is adapted from the layered sample in [`samples/Vitreous.Sample.DDD*`](https://github.com/DomDuva/Vitreous/tree/main/samples), squeezed into one project. The [Clean Architecture walkthrough](/Vitreous/guides/clean-architecture-ddd/) shows the same feature split into Domain, Application, Infrastructure and host layers.
 
-You need the .NET 8 SDK or later.
+You need the .NET 8 SDK or later. Check yours with `dotnet --version`.
 
 <Steps>
 
@@ -20,12 +20,14 @@ You need the .NET 8 SDK or later.
    cd Orders
    dotnet add package Vitreous
    dotnet add package Vitreous.SourceGeneration
-   dotnet add package Microsoft.EntityFrameworkCore.Sqlite
+   dotnet add package Microsoft.EntityFrameworkCore.Sqlite --version '11.*'
    ```
+
+   EF Core ships one major version per .NET release, so use your SDK's major version in the last command: `'8.*'` on .NET 8, `'9.*'` on .NET 9, `'10.*'` on .NET 10. The Vitreous packages support every version, so they need no pin.
 
    `Vitreous.SourceGeneration` runs at build time only. It generates `AddVitreousHandlers()` and the dispatcher, and adds nothing to your app at runtime. EF Core with SQLite stores the orders in a local file, so there's no database server to set up.
 
-2. **Add an order and a DbContext.** Create `Orders/Order.cs`. The handlers will use the `DbContext` directly: it already is a unit of work, and each `DbSet` a repository, so there's no extra layer. The order is simplified from the sample's [`Order.cs`](https://github.com/DomDuva/Vitreous/blob/main/samples/Vitreous.Sample.DDD.Domain/Orders/Order.cs) aggregate.
+2. **Add an order and a DbContext.** Create `Orders/Order.cs`. The handlers will use the `DbContext` directly. It already tracks your changes and saves them together in `SaveChangesAsync`, so there's no need for another data-access layer on top of it. The order is simplified from the sample's [`Order.cs`](https://github.com/DomDuva/Vitreous/blob/main/samples/Vitreous.Sample.DDD.Domain/Orders/Order.cs), which also enforces the business rules of an order.
 
    ```csharp
    // Orders/Order.cs
@@ -198,7 +200,8 @@ Real APIs usually map error codes to status codes in one place instead of in eac
 
 ## Next steps
 
+- [Test your feature](/Vitreous/getting-started/testing/): test the handlers on their own, then the whole API in memory.
 - [Validation](/Vitreous/guides/validation/): replace the `if` in the handler with a FluentValidation validator that runs before it.
-- [Caching](/Vitreous/guides/caching/): make `GetOrderQuery` cacheable and invalidate it from the command.
+- [Caching](/Vitreous/guides/caching/): cache `GetOrderQuery`'s results, and remove them when a command changes the order.
 - [Developer UI](/Vitreous/guides/developer-ui/): watch each dispatch, with its input, output and logs, in the browser.
-- [Clean Architecture and DDD](/Vitreous/guides/clean-architecture-ddd/): split the feature into Domain, Application, Infrastructure and host projects, with an aggregate that raises domain events.
+- [Clean Architecture and DDD](/Vitreous/guides/clean-architecture-ddd/): split the feature into Domain, Application, Infrastructure and host projects, and move the business rules into the `Order` class.

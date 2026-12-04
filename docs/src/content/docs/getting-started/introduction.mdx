@@ -1,0 +1,102 @@
+---
+title: What is Vitreous?
+description: What a mediator is, the words these docs use, how a request flows through Vitreous, and where to start.
+sidebar:
+  label: What is Vitreous?
+  order: 0
+---
+
+import { Aside, CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+Vitreous for .NET is a **mediator** library. Your endpoints, pages and background jobs don't call your business code directly. They describe what they want in a small object, a **message**, and hand it to Vitreous, which finds the one class that handles it and runs it.
+
+If you have used [MediatR](https://github.com/LuckyPennySoftware/MediatR), Vitreous works the same way, and [Migrating from MediatR](/Vitreous/guides/migrating-from-mediatr/) maps one to the other. If you haven't, this page explains the idea from the start.
+
+## The problem it solves
+
+A typical ASP.NET Core app starts with endpoints that call services:
+
+```csharp
+app.MapPost("/orders", (CreateOrderRequest request, OrderService orders) => orders.Create(request));
+```
+
+As the app grows, `OrderService` collects every operation on orders and the dependencies of all of them. Logging, validation and caching get repeated in each method, or squeezed into a base class.
+
+With a mediator, each operation is its own message and its own handler class:
+
+```csharp
+// The message: what the caller wants. A record with the data the operation needs.
+public sealed record CreateOrderCommand(string CustomerName, string Product, int Quantity) : ICommand<Guid>;
+
+// The handler: the code that does it. One class per message, with only the dependencies it needs.
+public sealed class CreateOrderCommandHandler(OrdersDbContext db) : ICommandHandler<CreateOrderCommand, Guid>
+{
+    public async ValueTask<Result<Guid>> Handle(CreateOrderCommand command, CancellationToken ct = default)
+    {
+        // ... validate, save, return the new order's ID
+    }
+}
+
+// The endpoint only sends the message. It doesn't know which class handles it.
+app.MapPost("/orders", async (CreateOrderCommand command, ISender sender) => await sender.Send(command));
+```
+
+What you get:
+
+- **Small, focused classes.** A feature is a message and a handler, easy to find, test and delete.
+- **One place for cross-cutting code.** Logging, validation, caching and tracing are written once, as [pipeline behaviors](/Vitreous/concepts/pipeline-behaviors/) that wrap every message.
+- **The same code behind every entry point.** A minimal API, a Blazor page, a gRPC service and a background job all send the same messages.
+
+## The words these docs use
+
+| Word | What it means | Example |
+|---|---|---|
+| **Message** | A small object, usually a `record`, that describes one operation and carries its data. | `CreateOrderCommand` |
+| **Command** | A message that changes something: create, update, delete. Exactly one handler. | `ICommand<Guid>` returns the new ID, `ICommand` returns nothing |
+| **Query** | A message that only reads. Exactly one handler. | `IQuery<OrderDto>` |
+| **Notification** | A message that says something happened. Zero or more handlers react to it. | `INotification`, e.g. `OrderPlaced` |
+| **Stream query** | A query that returns its items one at a time, as they are produced. | `IStreamQuery<OrderDto>` |
+| **Handler** | The class that does the work for one message. | `ICommandHandler<CreateOrderCommand, Guid>` |
+| **Sender / publisher** | What you inject to dispatch a message. `ISender` sends commands and queries, `IPublisher` publishes notifications. | `await sender.Send(command)` |
+| **Pipeline behavior** | Code that runs around every handler, like ASP.NET Core middleware runs around every request. | Logging, validation, caching |
+| **Result** | What every handler returns: either a value or an `Error`, never both. Expected failures, like "not found", are returned instead of thrown. | `Result<Guid>`, `Error.NotFound(...)` |
+| **Source generator** | Code that runs inside the C# compiler. `Vitreous.SourceGeneration` finds your handlers while you build and writes the registration code for you, so nothing is searched for when the app starts. | `AddVitreousHandlers()` |
+
+Splitting the messages that change data (commands) from the ones that read it (queries) is called **CQRS**, Command Query Responsibility Segregation. Vitreous only asks you to name each message as one or the other. Both can use the same database and the same `DbContext`.
+
+## How a request flows
+
+When an endpoint calls `sender.Send(new CreateOrderCommand(...))`:
+
+```text
+POST /orders
+└─ your endpoint             builds the message, calls sender.Send(...)
+   └─ ISender                finds the handler from the message's type
+      └─ pipeline behaviors  logging, validation, caching, ... (first registered runs first)
+         └─ handler          does the work, returns Result<Guid>
+   ← Result<Guid>            comes back out through the behaviors
+← 201 Created or 400         the endpoint turns the Result into a response
+```
+
+`ISender` is the dispatcher the source generator wrote for your handlers.
+
+A behavior can stop a message before it reaches the handler. Validation returns the validation error, and caching returns a cached result.
+
+## When to use it, and when not
+
+Vitreous fits apps with more than a handful of operations: APIs, web apps and services where you want each feature in its own place and the cross-cutting code in one. It also fits apps with several entry points, such as an API and a worker that share their business logic.
+
+For a small app with a few endpoints, calling a service or the `DbContext` directly is simpler, and you can add Vitreous later, one feature at a time.
+
+## Where to start
+
+<CardGrid>
+	<LinkCard title="Start from a template" description="dotnet new creates a project that builds, runs and passes its tests on the first try. The fastest way to see everything working." href="/Vitreous/guides/templates/" />
+	<LinkCard title="Build your first feature" description="A step-by-step tutorial: a command, a query, a behavior and their endpoints, from an empty project. Best for learning how the pieces fit." href="/Vitreous/getting-started/first-feature/" />
+	<LinkCard title="Quick start" description="Already know the idea? Add Vitreous to a project in four steps." href="/Vitreous/getting-started/quick-start/" />
+	<LinkCard title="Installation" description="The packages, which ones you need, and the registration options." href="/Vitreous/getting-started/installation/" />
+</CardGrid>
+
+<Aside>
+Vitreous supports .NET 8, 9, 10 and 11. The examples use C# 12 features such as primary constructors (`class Handler(OrdersDbContext db)`) and collection expressions (`[1, 2]`), which every supported SDK has.
+</Aside>

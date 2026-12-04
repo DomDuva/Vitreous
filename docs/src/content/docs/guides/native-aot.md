@@ -11,7 +11,9 @@ sidebar:
 
 `Vitreous`, `Vitreous.Caching` and `Vitreous.Caching.Redis` are trim- and AOT-compatible. Publish with `<PublishAot>true</PublishAot>` and register handlers with the generated `AddVitreousHandlers()`. It registers the generated dispatcher only, so nothing that dispatches with reflection is left in the app.
 
-The reflection-based APIs, `AddVitreous()` and `AddVitreousHandlers(params Assembly[])`, are marked `[RequiresUnreferencedCode]` and `[RequiresDynamicCode]`. Calling them in a trimmed or AOT app raises IL2026 and IL3050.
+[Native AOT](https://learn.microsoft.com/dotnet/core/deploying/native-aot/) compiles the app to native code ahead of time: it starts faster and uses less memory, but code that relies on reflection at runtime doesn't work. *Trimming* removes unused code from the published app, with the same limits.
+
+The reflection-based APIs, `AddVitreousHandlers(params Assembly[])` and the lower-level `AddVitreous()` it calls, are marked `[RequiresUnreferencedCode]` and `[RequiresDynamicCode]`. Calling them in a trimmed or AOT app raises IL2026 and IL3050.
 
 ## Caching
 

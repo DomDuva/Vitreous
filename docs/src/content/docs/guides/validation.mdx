@@ -8,7 +8,7 @@ sidebar:
     variant: note
 ---
 
-`Vitreous.FluentValidation` runs your [FluentValidation](https://docs.fluentvalidation.net) validators before the handler. A message that fails validation never reaches its handler: the dispatch returns `Error.Validation` with the failures grouped by property.
+`Vitreous.FluentValidation` runs your [FluentValidation](https://docs.fluentvalidation.net) validators before the handler, as a [pipeline behavior](/Vitreous/concepts/pipeline-behaviors/). A validator is a class that lists the rules for one message, so the handler no longer checks its input itself. A message that fails validation never reaches its handler: the dispatch returns `Error.Validation` with the failures grouped by property.
 
 ```sh
 dotnet add package Vitreous.FluentValidation
@@ -16,6 +16,11 @@ dotnet add package FluentValidation.DependencyInjectionExtensions
 ```
 
 ```csharp
+// Program.cs
+using FluentValidation;          // AddValidatorsFromAssemblyContaining
+using Vitreous;
+using Vitreous.FluentValidation; // AddVitreousValidation
+
 builder.Services.AddVitreousHandlers();
 builder.Services.AddVitreousValidation();
 builder.Services.AddValidatorsFromAssemblyContaining<CreateOrderCommandValidator>(); // scoped by default
@@ -24,6 +29,9 @@ builder.Services.AddValidatorsFromAssemblyContaining<CreateOrderCommandValidator
 `AddVitreousValidation()` registers the behaviors only. Validators are ordinary FluentValidation validators, registered here by `FluentValidation.DependencyInjectionExtensions`:
 
 ```csharp
+// CreateOrder.cs, next to the command and its handler
+using FluentValidation;
+
 public sealed class CreateOrderCommandValidator : AbstractValidator<CreateOrderCommand>
 {
     public CreateOrderCommandValidator()
@@ -34,7 +42,7 @@ public sealed class CreateOrderCommandValidator : AbstractValidator<CreateOrderC
 }
 ```
 
-The failures are in `Error.Extensions["failures"]`, an `IReadOnlyDictionary<string, string[]>`, ready for `Results.ValidationProblem`:
+The failures are in `Error.Extensions["failures"]`, an `IReadOnlyDictionary<string, string[]>`, ready for `Results.ValidationProblem`. The `ToHttpResult()` method in [HTTP error mapping](/Vitreous/guides/http-error-mapping/) does this for every endpoint; written out in one endpoint, it is:
 
 ```csharp
 app.MapPost("/orders", async (CreateOrderCommand command, ISender sender, CancellationToken ct) =>

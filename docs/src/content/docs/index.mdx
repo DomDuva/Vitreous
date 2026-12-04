@@ -6,7 +6,7 @@ hero:
   tagline: A high-performance, source-generated mediator for .NET. A modern alternative to MediatR with zero runtime reflection, first-class caching and a built-in developer UI.
   actions:
     - text: Get started
-      link: /Vitreous/getting-started/quick-start/
+      link: /Vitreous/getting-started/introduction/
       icon: right-arrow
     - text: Migrating from MediatR
       link: /Vitreous/guides/migrating-from-mediatr/
@@ -28,8 +28,8 @@ dotnet add package Vitreous.SourceGeneration
 
 <CardGrid>
 	<Card title="Source-generated" icon="seti:c-sharp">
-		A Roslyn incremental generator finds every handler at build time and emits the
-		dispatcher and `AddVitreousHandlers()`. No assembly scanning at startup.
+		While you build, the compiler finds every handler and writes the dispatcher and
+		`AddVitreousHandlers()` for you. Nothing is scanned when the app starts.
 	</Card>
 	<Card title="Zero reflection, zero allocations" icon="rocket">
 		Dispatch is one lookup on the message's concrete type. A plain send with no
@@ -68,41 +68,48 @@ Define a message and its handler anywhere in your project:
 using Vitreous;
 using Vitreous.Abstractions;
 
-public sealed record CreateOrderCommand(string Customer) : ICommand<Guid>;
+public sealed record CreateOrderCommand(string CustomerName) : ICommand<Guid>;
 
-public sealed class CreateOrderHandler : ICommandHandler<CreateOrderCommand, Guid>
+public sealed class CreateOrderCommandHandler : ICommandHandler<CreateOrderCommand, Guid>
 {
     public ValueTask<Result<Guid>> Handle(CreateOrderCommand command, CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(command.Customer))
-            return new(Error.Validation("Customer is required."));
+        if (string.IsNullOrWhiteSpace(command.CustomerName))
+            return new(Error.Validation("CustomerName is required."));
 
-        return new(Guid.NewGuid()); // T converts to Result<T> implicitly
+        return new(Guid.NewGuid()); // a Guid converts to Result<Guid> implicitly
     }
 }
 ```
 
-Register and dispatch:
+Register the handlers and send the message:
 
 ```csharp
+using Vitreous;
+using Vitreous.Abstractions;
+
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddVitreousHandlers(); // generated at build time — finds every handler
+builder.Services.AddVitreousHandlers(); // generated at build time: registers every handler
 
 var app = builder.Build();
 
-app.MapPost("/orders", async (CreateOrderCommand cmd, ISender sender, CancellationToken ct) =>
+app.MapPost("/orders", async (CreateOrderCommand command, ISender sender, CancellationToken ct) =>
 {
-    var result = await sender.Send(cmd, ct);
+    var result = await sender.Send(command, ct);
     return result.Match(
-        id  => Results.Created($"/orders/{id}", new { id }),
-        err => Results.BadRequest(new { err.Code, err.Message }));
+        id    => Results.Created($"/orders/{id}", new { id }),
+        error => Results.BadRequest(new { error.Code, error.Message }));
 });
 
 app.Run();
 ```
 
+## Where to start
+
 <CardGrid>
-	<LinkCard title="Build your first feature" description="A command, a query, a behavior and the endpoints, step by step." href="/Vitreous/getting-started/first-feature/" />
+	<LinkCard title="What is Vitreous?" description="New to mediators? What they are, the words these docs use, and how a request flows." href="/Vitreous/getting-started/introduction/" />
+	<LinkCard title="Start from a template" description="dotnet new creates a project that builds, runs and passes its tests on the first try." href="/Vitreous/guides/templates/" />
+	<LinkCard title="Build your first feature" description="A command, a query, a behavior and the endpoints, step by step, then tests for them." href="/Vitreous/getting-started/first-feature/" />
 	<LinkCard title="Performance" description="Benchmarks against MediatR for dispatch and startup." href="/Vitreous/reference/performance/" />
 </CardGrid>
 

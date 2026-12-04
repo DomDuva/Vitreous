@@ -17,6 +17,8 @@ dotnet add package Vitreous.DevUI
 
 ```csharp
 // Program.cs
+using Vitreous.DevUI.Extensions; // AddVitreousDevUI, MapVitreousDevUI
+
 builder.Services.AddVitreousDevUI(options =>
 {
     options.PathPrefix             = "/vitreous"; // URL where the UI is mounted

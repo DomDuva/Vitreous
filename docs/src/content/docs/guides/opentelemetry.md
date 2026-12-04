@@ -8,14 +8,32 @@ sidebar:
     variant: note
 ---
 
-Vitreous reports every dispatch through `System.Diagnostics`, so there is no extra package to install. Subscribe to its activity source and meters:
+[OpenTelemetry](https://opentelemetry.io/docs/languages/dotnet/) is the standard way to collect traces (which operations ran, nested inside each other, and how long each took) and metrics from an app and send them to a tool such as Jaeger, Grafana or the [Aspire dashboard](https://aspire.dev). Vitreous reports every dispatch through .NET's built-in `System.Diagnostics` types, so it needs no Vitreous package of its own.
+
+To collect and export the data, add the OpenTelemetry packages for your app, e.g. with an OTLP exporter, which most tools accept:
+
+```sh
+dotnet add package OpenTelemetry.Extensions.Hosting
+dotnet add package OpenTelemetry.Exporter.OpenTelemetryProtocol
+```
+
+Then subscribe to the Vitreous activity source and meters:
 
 ```csharp
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Trace;
+using Vitreous;
+
 builder.Services.AddOpenTelemetry()
-    .WithTracing(t => t.AddSource(VitreousTelemetry.ActivitySourceName))   // "Vitreous"
-    .WithMetrics(m => m.AddMeter(VitreousTelemetry.MeterName,              // "Vitreous"
-                                 VitreousCachingTelemetry.MeterName));     // "Vitreous.Caching"
+    .WithTracing(t => t
+        .AddSource(VitreousTelemetry.ActivitySourceName) // "Vitreous"
+        .AddOtlpExporter())
+    .WithMetrics(m => m
+        .AddMeter(VitreousTelemetry.MeterName)           // "Vitreous"
+        .AddOtlpExporter());
 ```
+
+With `Vitreous.Caching` or `Vitreous.Caching.Redis`, also add its meter: `.AddMeter(VitreousCachingTelemetry.MeterName)` (`"Vitreous.Caching"`, in the `Vitreous.Caching` namespace).
 
 Nothing is recorded until a listener subscribes. With no listener, a dispatch takes the same path as before and still allocates nothing. With a listener that records every span and measurement, a send costs about 0.7 µs and 576 B more (.NET 11, `TelemetryBenchmarks`), most of it the `Activity` itself.
 

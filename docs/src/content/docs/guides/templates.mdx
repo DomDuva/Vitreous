@@ -36,6 +36,17 @@ The single-project templates are organized in **vertical slices**: each feature 
 
 Each generated project has a `README.md` that explains its layout, how to run and test it, and where the next feature goes.
 
+**Not sure which to pick?**
+
+- **Learning Vitreous:** `vitreous-api`. It is one small project, and its features show every kind of message, with tests.
+- **An HTTP API:** `vitreous-api`.
+- **A website:** `vitreous-razor` for pages that each handle their own requests, `vitreous-mvc` for controllers and views, or `vitreous-blazor` for an interactive UI written in C#.
+- **Service-to-service calls:** `vitreous-grpc`.
+- **A command-line tool or a background job:** `vitreous-console` or `vitreous-worker`.
+- **A larger app whose business rules need protecting:** `vitreous-clean`, with the host you'd have picked above, e.g. `--host api`.
+
+Every template runs as created. The options below add a database server, caching or an Aspire AppHost, and you can leave them all at their defaults to begin with.
+
 ## `vitreous-api`
 
 An ASP.NET Core minimal API.
@@ -463,4 +474,4 @@ The item templates only run inside a restored C# project. `dotnet new install` s
 
 ## Versions
 
-A template references the Vitreous version it shipped with: `Vitreous.Templates` 0.6.0 creates projects on Vitreous 0.6.0. Update the template pack with `dotnet new update`, or pass `--vitreous-version` to create a project on another release. `Vitreous` and `Vitreous.SourceGeneration` should stay on the same version: when you upgrade, change both in `Directory.Packages.props`.
+A template references the Vitreous version it shipped with: `Vitreous.Templates` 0.7.0 creates projects on Vitreous 0.7.0. Update the template pack with `dotnet new update`, or pass `--vitreous-version` to create a project on another release. `Vitreous` and `Vitreous.SourceGeneration` should stay on the same version: when you upgrade, change both in `Directory.Packages.props`.

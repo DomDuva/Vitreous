@@ -5,47 +5,57 @@ sidebar:
   order: 2
 ---
 
-Implement the corresponding handler interface for each message.
+A handler is the class that does the work for one message. Implement the handler interface that matches the message's kind. Handlers are created by dependency injection, so take what they need, such as a `DbContext`, in the constructor. The examples use the `OrdersDbContext` from [Build your first feature](/Vitreous/getting-started/first-feature/).
 
 ```csharp
-// ICommand<TResult>
-public sealed class CreateOrderHandler : ICommandHandler<CreateOrderCommand, Guid>
+using Vitreous;
+using Vitreous.Abstractions;
+
+// ICommand<TResult>: returns a value
+public sealed class CreateOrderCommandHandler(OrdersDbContext db) : ICommandHandler<CreateOrderCommand, Guid>
 {
     public async ValueTask<Result<Guid>> Handle(CreateOrderCommand command, CancellationToken ct = default)
     {
-        var id = Guid.NewGuid();
-        // ... persist order
-        return id; // implicit conversion T → Result<T>
+        var order = new Order(Guid.NewGuid(), command.CustomerName, command.Product, command.Quantity, DateTimeOffset.UtcNow);
+        db.Orders.Add(order);
+        await db.SaveChangesAsync(ct);
+        return order.Id; // a Guid converts to Result<Guid> implicitly
     }
 }
 
-// ICommand (void)
-public sealed class DeleteOrderHandler : ICommandHandler<DeleteOrderCommand>
+// ICommand: returns no value, only success or an Error
+public sealed class DeleteOrderCommandHandler(OrdersDbContext db) : ICommandHandler<DeleteOrderCommand>
 {
     public async ValueTask<Result> Handle(DeleteOrderCommand command, CancellationToken ct = default)
     {
-        // ... delete order
-        return Result.Success;
+        var deleted = await db.Orders.Where(o => o.Id == command.OrderId).ExecuteDeleteAsync(ct);
+        return deleted == 0
+            ? Error.NotFound($"Order {command.OrderId} not found.")
+            : Result.Success;
     }
 }
 
 // IQuery<TResult>
-public sealed class GetOrderHandler : IQueryHandler<GetOrderQuery, OrderDto>
+public sealed class GetOrderQueryHandler(OrdersDbContext db) : IQueryHandler<GetOrderQuery, OrderDto>
 {
     public async ValueTask<Result<OrderDto>> Handle(GetOrderQuery query, CancellationToken ct = default)
     {
-        var order = await _db.Orders.FindAsync([query.OrderId], ct);
-        if (order is null) return Error.NotFound($"Order {query.OrderId} not found.");
-        return order.ToDto(); // implicit conversion T → Result<T>
+        var order = await db.Orders.FindAsync([query.OrderId], ct);
+        if (order is null)
+            return Error.NotFound($"Order {query.OrderId} not found.");
+
+        return new OrderDto(order.Id, order.CustomerName, order.Product, order.Quantity, order.CreatedAt);
     }
 }
 
-// INotification — multiple handlers are allowed
-public sealed class SendOrderConfirmationEmail : INotificationHandler<OrderCreatedNotification>
+// INotification: any number of handlers, and they return nothing
+public sealed class SendOrderConfirmationEmail(ILogger<SendOrderConfirmationEmail> logger)
+    : INotificationHandler<OrderCreatedNotification>
 {
-    public async ValueTask Handle(OrderCreatedNotification notification, CancellationToken ct = default)
+    public ValueTask Handle(OrderCreatedNotification notification, CancellationToken ct = default)
     {
-        // ... send email
+        logger.LogInformation("Sending the confirmation for order {OrderId}", notification.OrderId);
+        return ValueTask.CompletedTask;
     }
 }
 ```
@@ -57,6 +67,8 @@ Handlers must be non-abstract, non-generic classes or records that are `public` 
 ## Stream query handlers
 
 Stream queries have two handler patterns.
+
+Both patterns need `using System.Runtime.CompilerServices;` for `[EnumeratorCancellation]`.
 
 ### StreamQueryHandler base class
 
@@ -111,3 +123,26 @@ public sealed class GetOrderTicksHandler : IStreamQueryHandler<GetOrderTicksQuer
     }
 }
 ```
+
+## Handler lifetimes
+
+Handlers are registered as **scoped** by default (`DefaultHandlerLifetime` in [Options](/Vitreous/reference/options/)). In ASP.NET Core a scope is one request: every handler in a request shares that request's `DbContext`, and the next request gets new ones. `ISender` and `IPublisher` are scoped too.
+
+- **Endpoints, controllers, pages and gRPC services** run inside a request scope, so inject `ISender` and use it.
+- **A `BackgroundService` or other singleton** runs outside any request. Injecting `ISender` there fails with "Cannot resolve scoped service 'ISender' from root provider". Create a scope for each unit of work instead:
+
+  ```csharp
+  public sealed class NightlyReport(IServiceScopeFactory scopes) : BackgroundService
+  {
+      protected override async Task ExecuteAsync(CancellationToken ct)
+      {
+          await using var scope = scopes.CreateAsyncScope();
+          var sender = scope.ServiceProvider.GetRequiredService<ISender>();
+          await sender.Send(new BuildReportCommand(), ct);
+      }
+  }
+  ```
+
+- **`ServiceLifetime.Singleton`** makes the handlers, `ISender` and `IPublisher` singletons. Use it only when no handler depends on a scoped service such as a `DbContext`.
+
+The [`vitreous-worker`](/Vitreous/guides/templates/#vitreous-worker) and [`vitreous-console`](/Vitreous/guides/templates/#vitreous-console) templates show both cases as working code.
