@@ -12,7 +12,7 @@ internal static class ArgumentBinder
     /// recorded in the audit entry.
     /// </summary>
     /// <exception cref="JsonException">An argument value cannot be written as JSON.</exception>
-    public static ReadOnlyMemory<byte> Write(AIFunctionArguments? arguments, JsonSerializerOptions options)
+    public static ReadOnlyMemory<byte> Write(IEnumerable<KeyValuePair<string, object?>>? arguments, JsonSerializerOptions options)
     {
         var buffer = new ArrayBufferWriter<byte>();
         using (var writer = new Utf8JsonWriter(buffer))

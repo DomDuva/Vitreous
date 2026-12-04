@@ -23,6 +23,7 @@
 
     <!-- Agent tools: abstractions only, at the version Agent Framework 1.28 builds against -->
     <PackageVersion Include="Microsoft.Extensions.AI.Abstractions" Version="10.11.0" />
+    <PackageVersion Include="ModelContextProtocol" Version="2.4.1" />
 
     <!-- Roslyn / source generation -->
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="4.8.0" />

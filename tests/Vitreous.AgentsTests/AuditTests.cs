@@ -221,6 +221,22 @@ public sealed class AuditTests
         sink.Entries.Should().BeEmpty();
     }
 
+    [Fact]
+    public void MaskArguments_MasksSensitiveValuesForAnApprovalScreen()
+    {
+        using var provider = TestHost.Create();
+        var tool = provider.Tool("connect_database").GetService<VitreousAgentTool>()!;
+
+        var masked = tool.MaskArguments(new Dictionary<string, object?>
+        {
+            ["host"] = "db1",
+            ["apiKey"] = "key-123",
+            ["credentials"] = JsonSerializer.SerializeToElement(new { user = "app", password = "pw" }),
+        });
+
+        masked.GetRawText().Should().Be("""{"host":"db1","apiKey":"***","credentials":{"user":"app","password":"***"}}""");
+    }
+
     private sealed class DelegateSink(Func<AgentToolAuditEntry, CancellationToken, ValueTask> write) : IAgentToolAuditSink
     {
         public ValueTask WriteAsync(AgentToolAuditEntry entry, CancellationToken cancellationToken) => write(entry, cancellationToken);
