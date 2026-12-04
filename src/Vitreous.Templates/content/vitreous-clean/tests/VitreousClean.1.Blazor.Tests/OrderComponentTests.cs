@@ -80,6 +80,7 @@ public sealed class OrderComponentTests : IClassFixture<WebFactory>, IAsyncDispo
         var id     = await PlaceOrder();
         var first  = _bunit.Render<Details>(p => p.Add(d => d.Id, id));
         var second = _bunit.Render<Details>(p => p.Add(d => d.Id, id));
+        first.WaitForAssertion(() => Assert.NotEmpty(first.FindAll("button")));
         second.WaitForAssertion(() => Assert.NotEmpty(second.FindAll("button")));
 
         first.Find("button").Click();
