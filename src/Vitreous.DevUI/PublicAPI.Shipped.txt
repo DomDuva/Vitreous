@@ -15,6 +15,21 @@ Vitreous.DevUI.Middleware.SseSubscription.Reader.get -> System.Threading.Channel
 Vitreous.DevUI.Middleware.VitreousDevUIMiddleware
 Vitreous.DevUI.Middleware.VitreousDevUIMiddleware.InvokeAsync(Microsoft.AspNetCore.Http.HttpContext! context) -> System.Threading.Tasks.Task!
 Vitreous.DevUI.Middleware.VitreousDevUIMiddleware.VitreousDevUIMiddleware(Microsoft.AspNetCore.Http.RequestDelegate! next, Vitreous.DevUI.Tracing.TraceStore! store, Vitreous.DevUI.Middleware.SseConnectionManager! sse, Vitreous.DevUI.Tracing.DevUISerializer! serializer, Vitreous.DevUI.VitreousDevUIOptions! options) -> void
+Vitreous.DevUI.Tracing.AgentToolTrace
+Vitreous.DevUI.Tracing.AgentToolTrace.<Clone>$() -> Vitreous.DevUI.Tracing.AgentToolTrace!
+Vitreous.DevUI.Tracing.AgentToolTrace.AgentToolTrace(string! ToolName, string? CallId, string? RunId, string! Risk, bool IsDryRun) -> void
+Vitreous.DevUI.Tracing.AgentToolTrace.CallId.get -> string?
+Vitreous.DevUI.Tracing.AgentToolTrace.CallId.init -> void
+Vitreous.DevUI.Tracing.AgentToolTrace.Deconstruct(out string! ToolName, out string? CallId, out string? RunId, out string! Risk, out bool IsDryRun) -> void
+Vitreous.DevUI.Tracing.AgentToolTrace.Equals(Vitreous.DevUI.Tracing.AgentToolTrace? other) -> bool
+Vitreous.DevUI.Tracing.AgentToolTrace.IsDryRun.get -> bool
+Vitreous.DevUI.Tracing.AgentToolTrace.IsDryRun.init -> void
+Vitreous.DevUI.Tracing.AgentToolTrace.Risk.get -> string!
+Vitreous.DevUI.Tracing.AgentToolTrace.Risk.init -> void
+Vitreous.DevUI.Tracing.AgentToolTrace.RunId.get -> string?
+Vitreous.DevUI.Tracing.AgentToolTrace.RunId.init -> void
+Vitreous.DevUI.Tracing.AgentToolTrace.ToolName.get -> string!
+Vitreous.DevUI.Tracing.AgentToolTrace.ToolName.init -> void
 Vitreous.DevUI.Tracing.DevUISerializer
 Vitreous.DevUI.Tracing.DevUISerializer.DevUISerializer(Vitreous.DevUI.VitreousDevUIOptions! options) -> void
 Vitreous.DevUI.Tracing.DevUISerializer.SerializePayload<T>(T? value) -> string?
@@ -33,6 +48,8 @@ Vitreous.DevUI.Tracing.ErrorSnapshot.Message.init -> void
 Vitreous.DevUI.Tracing.ErrorSnapshot.StackTrace.get -> string?
 Vitreous.DevUI.Tracing.ErrorSnapshot.StackTrace.init -> void
 Vitreous.DevUI.Tracing.ExecutionTrace
+Vitreous.DevUI.Tracing.ExecutionTrace.AgentTool.get -> Vitreous.DevUI.Tracing.AgentToolTrace?
+Vitreous.DevUI.Tracing.ExecutionTrace.AgentTool.init -> void
 Vitreous.DevUI.Tracing.ExecutionTrace.Category.get -> Vitreous.DevUI.Tracing.MessageCategory
 Vitreous.DevUI.Tracing.ExecutionTrace.Category.init -> void
 Vitreous.DevUI.Tracing.ExecutionTrace.CorrelationId.get -> string?
@@ -118,6 +135,9 @@ Vitreous.DevUI.VitreousDevUIOptions.SseHeartbeatInterval.set -> void
 Vitreous.DevUI.VitreousDevUIOptions.TraceBufferCapacity.get -> int
 Vitreous.DevUI.VitreousDevUIOptions.TraceBufferCapacity.set -> void
 Vitreous.DevUI.VitreousDevUIOptions.VitreousDevUIOptions() -> void
+override Vitreous.DevUI.Tracing.AgentToolTrace.Equals(object? obj) -> bool
+override Vitreous.DevUI.Tracing.AgentToolTrace.GetHashCode() -> int
+override Vitreous.DevUI.Tracing.AgentToolTrace.ToString() -> string!
 override Vitreous.DevUI.Tracing.ErrorSnapshot.Equals(object? obj) -> bool
 override Vitreous.DevUI.Tracing.ErrorSnapshot.GetHashCode() -> int
 override Vitreous.DevUI.Tracing.ErrorSnapshot.ToString() -> string!
@@ -127,6 +147,8 @@ override Vitreous.DevUI.Tracing.TraceLogEntry.ToString() -> string!
 static Vitreous.DevUI.Extensions.ApplicationBuilderExtensions.AddVitreousDevUI(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Vitreous.DevUI.VitreousDevUIOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Vitreous.DevUI.Extensions.ApplicationBuilderExtensions.MapVitreousDevUI(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string? pathPrefix = null) -> Microsoft.AspNetCore.Routing.RouteGroupBuilder!
 static Vitreous.DevUI.Extensions.ApplicationBuilderExtensions.UseVitreousDevUI(this Microsoft.AspNetCore.Builder.IApplicationBuilder! app) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!
+static Vitreous.DevUI.Tracing.AgentToolTrace.operator !=(Vitreous.DevUI.Tracing.AgentToolTrace? left, Vitreous.DevUI.Tracing.AgentToolTrace? right) -> bool
+static Vitreous.DevUI.Tracing.AgentToolTrace.operator ==(Vitreous.DevUI.Tracing.AgentToolTrace? left, Vitreous.DevUI.Tracing.AgentToolTrace? right) -> bool
 static Vitreous.DevUI.Tracing.ErrorSnapshot.FromError(Vitreous.Error! error) -> Vitreous.DevUI.Tracing.ErrorSnapshot!
 static Vitreous.DevUI.Tracing.ErrorSnapshot.FromException(System.Exception! exception) -> Vitreous.DevUI.Tracing.ErrorSnapshot!
 static Vitreous.DevUI.Tracing.ErrorSnapshot.operator !=(Vitreous.DevUI.Tracing.ErrorSnapshot? left, Vitreous.DevUI.Tracing.ErrorSnapshot? right) -> bool
