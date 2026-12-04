@@ -1,3 +1,5 @@
+![Vitreous logo](https://raw.githubusercontent.com/DomDuva/Vitreous/main/src/icon.png)
+
 # Vitreous
 
 [![Vitreous](https://img.shields.io/nuget/v/Vitreous.svg?label=Vitreous)](https://www.nuget.org/packages/Vitreous)
