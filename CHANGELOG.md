@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Changed
+
+- Every package has an icon on nuget.org, and clearer descriptions and tags: `Vitreous` is described as a source-generated mediator and MIT-licensed MediatR alternative for .NET 8, 9, 10 and 11, and tagged `mediatr`, `mediatr-alternative`, `native-aot`, `opentelemetry`, `clean-architecture` and `ddd`.
+- The docs site is titled "Vitreous for .NET", has a social card for link previews, and serves `llms.txt`, `llms-full.txt` and `llms-small.txt` for coding agents.
+
+---
+
 ## [0.7.0] - 2026-12-03
 
 ### Added

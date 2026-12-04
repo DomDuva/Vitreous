@@ -4,8 +4,8 @@
     <TargetFramework>netstandard2.0</TargetFramework>
     <RootNamespace>Vitreous.SourceGeneration</RootNamespace>
     <AssemblyName>Vitreous.SourceGeneration</AssemblyName>
-    <Description>Roslyn source generator for Vitreous — zero-reflection handler dispatch and DI registration.</Description>
-    <PackageTags>mediator;source-generator;roslyn</PackageTags>
+    <Description>The Roslyn source generator for Vitreous, the source-generated mediator for .NET: it writes the dispatcher and the DI registration at build time, so dispatch needs no reflection and works with Native AOT.</Description>
+    <PackageTags>mediator;mediatr-alternative;cqrs;source-generator;roslyn;aot</PackageTags>
     <IsPackable>true</IsPackable>
     <IsRoslynComponent>true</IsRoslynComponent>
     <!-- Source generators must not reference netstandard assemblies that conflict -->
