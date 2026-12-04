@@ -14,6 +14,7 @@
     <RepositoryBranch>main</RepositoryBranch>
     <PackageProjectUrl>https://domduva.github.io/Vitreous/</PackageProjectUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
@@ -24,6 +25,8 @@
   <!-- MinVer: derive PackageVersion from git tags automatically -->
   <ItemGroup Condition="'$(IsPackable)' == 'true'">
     <PackageReference Include="MinVer" PrivateAssets="all" />
+    <!-- The nuget.org icon (128x128), rendered from the docs logo (docs/src/assets/logo.svg). -->
+    <None Include="$(MSBuildThisFileDirectory)src/icon.png" Pack="true" PackagePath="/" Visible="false" />
   </ItemGroup>
 
   <!--

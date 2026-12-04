@@ -4,7 +4,7 @@
     <TargetFrameworks>$(VitreousTargetFrameworks)</TargetFrameworks>
     <RootNamespace>Vitreous.Caching.Redis</RootNamespace>
     <AssemblyName>Vitreous.Caching.Redis</AssemblyName>
-    <Description>Redis-backed caching for Vitreous with atomic tag-based cache invalidation.</Description>
+    <Description>The Redis backend for Vitreous.Caching, query caching for Vitreous, the source-generated mediator for .NET, with atomic tag-based cache invalidation.</Description>
     <PackageTags>mediator;caching;redis;pipeline;tag-invalidation;cqrs</PackageTags>
     <IsPackable>true</IsPackable>
     <IsAotCompatible>true</IsAotCompatible>

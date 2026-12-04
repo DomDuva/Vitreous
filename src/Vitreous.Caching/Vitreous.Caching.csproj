@@ -4,7 +4,7 @@
     <TargetFrameworks>$(VitreousTargetFrameworks)</TargetFrameworks>
     <RootNamespace>Vitreous.Caching</RootNamespace>
     <AssemblyName>Vitreous.Caching</AssemblyName>
-    <Description>Distributed caching pipeline behaviors for Vitreous, backed by IDistributedCache.</Description>
+    <Description>Query caching for Vitreous, the source-generated mediator for .NET: pipeline behaviors that cache query results in any IDistributedCache and invalidate them from commands by key or by tag.</Description>
     <PackageTags>mediator;caching;distributed-cache;pipeline;cqrs</PackageTags>
     <IsPackable>true</IsPackable>
     <IsAotCompatible>true</IsAotCompatible>
